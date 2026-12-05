@@ -33,14 +33,14 @@ const matchesFilter = (c: ConversationWithContact, filter: Filter) =>
 
 const WAIT_BORDER: Record<WaitLevel, string> = {
   ok: "",
-  warning: "border-l-2 border-l-warning",
-  critical: "border-l-2 border-l-destructive",
+  warning: "shadow-[inset_3px_0_0_#d97706]",
+  critical: "shadow-[inset_3px_0_0_hsl(var(--destructive))]",
 };
 
 const WAIT_PILL: Record<WaitLevel, string> = {
-  ok: "bg-success/10 text-success",
-  warning: "bg-warning/15 text-warning",
-  critical: "bg-destructive/10 text-destructive",
+  ok: "bg-success/10 text-green-700",
+  warning: "bg-warning/15 text-amber-700",
+  critical: "bg-destructive/10 text-red-700",
 };
 
 const initialsOf = (name: string) => name
@@ -51,12 +51,12 @@ const initialsOf = (name: string) => name
   .slice(0, 2)
   .toUpperCase();
 
-const avatarColorOf = (name: string) => {
+const avatarColorOf = (name: string, saturation = 50, lightness = 36) => {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
   }
-  return `hsl(${Math.abs(hash % 360)}, 55%, 45%)`;
+  return `hsl(${Math.abs(hash % 360)}, ${saturation}%, ${lightness}%)`;
 };
 
 const ConversationListSkeleton = () => (
@@ -288,41 +288,41 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
                   <button
                     data-conv-id={conversation.id}
                     onClick={() => onSelect(conversation)}
-                    className={`group w-full flex items-start gap-2.5 p-2.5 rounded-[10px] text-left transition-colors ${
+                    className={`group w-full flex items-start gap-3 px-3 py-3 rounded-[12px] text-left transition-colors ${
                       wait?.state === "waiting" ? WAIT_BORDER[wait.level] : ""
-                    } ${isSelected ? "bg-primary/10" : "hover:bg-secondary"}`}
+                    } ${isSelected ? "bg-accent" : "hover:bg-secondary"}`}
                   >
                     <div className="relative flex-shrink-0">
-                      <Avatar className="w-[38px] h-[38px]">
+                      <Avatar className="w-11 h-11">
                         <AvatarImage src={conversation.contacts.avatar_url || undefined} alt={conversation.contacts.name} />
                         <AvatarFallback
-                          className="text-xs font-semibold text-white"
+                          className="text-sm font-semibold text-white"
                           style={{ backgroundColor: avatarColorOf(conversation.contacts.name || "") }}
                         >
                           {initialsOf(conversation.contacts.name || "?")}
                         </AvatarFallback>
                       </Avatar>
-                      <div className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-card ${statusColor}`} />
+                      <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-card ${statusColor}`} />
                       {conversation.channel !== "whatsapp" && (
                         <div className="absolute -top-1 -right-1"><ChannelBadge channel={conversation.channel as any} /></div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-foreground truncate">{conversation.contacts.name}</span>
+                        <span className="text-[15px] font-semibold text-foreground truncate">{conversation.contacts.name}</span>
                         <span className={`text-xs tabular-nums flex-shrink-0 ${conversation.unread_count > 0 ? "text-primary font-semibold" : "text-muted-foreground"}`}>{timeAgo}</span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <p className={`text-[13px] truncate ${conversation.unread_count > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}>{preview}</p>
+                        <p className={`text-sm truncate ${conversation.unread_count > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}>{preview}</p>
                         {conversation.unread_count > 0 && (
                           <span className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center tabular-nums">{conversation.unread_count}</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
+                      <div className="flex items-center gap-2 mt-2 min-w-0">
                         {wait && (
                           <span
-                            className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-[7px] py-0.5 rounded-md ${
-                              wait.state === "waiting" ? WAIT_PILL[wait.level] : wait.state === "standby" ? "bg-secondary text-muted-foreground" : "bg-success/10 text-success"
+                            className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md ${
+                              wait.state === "waiting" ? WAIT_PILL[wait.level] : wait.state === "standby" ? "bg-secondary text-slate-600" : "bg-success/10 text-green-700"
                             }`}
                             title={wait.state === "waiting" ? "Tempo desde a última mensagem do cliente" : wait.state === "standby" ? "Em stand-by: o tempo de espera está pausado" : "A última mensagem foi da equipe"}
                           >
@@ -330,14 +330,14 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
                             {wait.label}
                           </span>
                         )}
-                        <span className={`text-[11px] px-[7px] py-0.5 rounded-md font-semibold truncate min-w-0 ${conversation.departments?.name ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground"}`}>
+                        <span className={`text-xs px-2 py-0.5 rounded-md font-semibold truncate min-w-0 ${conversation.departments?.name ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground"}`}>
                           {conversation.departments?.name || "Sem setor"}
                         </span>
                         <span className="ml-auto shrink-0 inline-flex items-center" title={agentName ? `Atendente: ${agentName}` : "Sem atendente"}>
                           {agentName ? (
-                            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold bg-primary text-primary-foreground shrink-0">{initialsOf(agentName)}</span>
+                            <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0" style={{ backgroundColor: avatarColorOf(agentName, 45, 32) }}>{initialsOf(agentName)}</span>
                           ) : (
-                            <span className="w-5 h-5 rounded-full flex items-center justify-center bg-destructive text-destructive-foreground shrink-0"><UserX className="w-3 h-3" /></span>
+                            <span className="w-6 h-6 rounded-full flex items-center justify-center bg-destructive text-destructive-foreground shrink-0"><UserX className="w-3 h-3" /></span>
                           )}
                         </span>
                       </div>
