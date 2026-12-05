@@ -290,7 +290,7 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
                     onClick={() => onSelect(conversation)}
                     className={`group w-full flex items-start gap-3 px-3 py-3 rounded-[12px] text-left transition-colors ${
                       wait?.state === "waiting" ? WAIT_BORDER[wait.level] : ""
-                    } ${isSelected ? "bg-accent" : "hover:bg-secondary"}`}
+                    } ${isSelected ? "bg-orange-100" : "hover:bg-secondary"}`}
                   >
                     <div className="relative flex-shrink-0">
                       <Avatar className="w-11 h-11">
