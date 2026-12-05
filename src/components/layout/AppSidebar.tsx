@@ -273,8 +273,8 @@ const AppSidebar = () => {
               title="Selecionar empresa"
               className={`flex items-center rounded-lg hover:bg-sidebar-hover transition-colors ${collapsed ? "justify-center w-10 h-11" : "w-full gap-2 px-2 py-1.5"}`}
             >
-              <span className={`flex items-center justify-center rounded-lg bg-background shrink-0 ${collapsed ? "w-10 h-10 p-1" : "px-2 py-1"}`}>
-                <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-8 w-8 object-contain" : "h-8 w-auto max-w-[140px] object-contain animate-fade-in"} />
+              <span className={`flex items-center justify-center shrink-0 ${collapsed ? "w-10 h-10" : "px-1 py-1"}`}>
+                <img src={activeLogo} alt={branding.platform_name || "CSS"} className={`brightness-0 invert ${collapsed ? "h-8 w-8 object-contain" : "h-8 w-auto max-w-[140px] object-contain animate-fade-in"}`} />
               </span>
               {!collapsed && <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-sidebar-foreground/70" />}
             </button>
