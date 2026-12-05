@@ -321,16 +321,16 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
                       <div className="flex items-center gap-2 mt-2 min-w-0">
                         {wait && (
                           <span
-                            className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md ${
+                            className={`min-w-0 truncate inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md ${
                               wait.state === "waiting" ? WAIT_PILL[wait.level] : wait.state === "standby" ? "bg-secondary text-slate-600" : "bg-success/10 text-green-700"
                             }`}
                             title={wait.state === "waiting" ? "Tempo desde a última mensagem do cliente" : wait.state === "standby" ? "Em stand-by: o tempo de espera está pausado" : "A última mensagem foi da equipe"}
                           >
-                            {wait.state === "waiting" ? <Clock className="w-3 h-3" /> : wait.state === "standby" ? <PauseCircle className="w-3 h-3" /> : <CheckCheck className="w-3 h-3" />}
-                            {wait.label}
+                            {wait.state === "waiting" ? <Clock className="w-3 h-3 shrink-0" /> : wait.state === "standby" ? <PauseCircle className="w-3 h-3" /> : <CheckCheck className="w-3 h-3" />}
+                            <span className="truncate">{wait.label}</span>
                           </span>
                         )}
-                        <span className={`text-xs px-2 py-0.5 rounded-md font-semibold truncate min-w-0 ${conversation.departments?.name ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground"}`}>
+                        <span className={`text-xs px-2 py-0.5 rounded-md font-semibold whitespace-nowrap shrink-0 ${conversation.departments?.name ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>
                           {conversation.departments?.name || "Sem setor"}
                         </span>
                         <span className="ml-auto shrink-0 inline-flex items-center" title={agentName ? `Atendente: ${agentName}` : "Sem atendente"}>
