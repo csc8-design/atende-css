@@ -1,3 +1,4 @@
+import cssCompanyLogo from "@/assets/atendecss_logo.png.asset.json";
 import cbmaqCompanyLogo from "@/assets/atendecbmaq_logo.png.asset.json";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -65,7 +66,7 @@ const COMPANY_LINKS = [
     description: "Bicicletas elétricas e patinetes",
     url: "https://atendecss.appcbmaq.com.br/",
     short: "CSS",
-    logo: "/css-logo.png",
+    logo: cssCompanyLogo.url,
     current: true,
   },
   {
@@ -273,8 +274,8 @@ const AppSidebar = () => {
               title="Selecionar empresa"
               className={`flex items-center rounded-lg hover:bg-sidebar-hover transition-colors ${collapsed ? "justify-center w-10 h-11" : "w-full gap-2 px-2 py-1.5"}`}
             >
-              <span className={`flex items-center justify-center shrink-0 ${collapsed ? "w-10 h-10" : "px-1 py-1"}`}>
-                <img src={activeLogo} alt={branding.platform_name || "CSS"} className={`brightness-0 invert ${collapsed ? "h-8 w-8 object-contain" : "h-8 w-auto max-w-[140px] object-contain animate-fade-in"}`} />
+              <span className={`flex items-center justify-center rounded-lg bg-background shrink-0 ${collapsed ? "w-10 h-10 p-1" : "px-2 py-1"}`}>
+                <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-8 w-8 object-contain" : "h-8 w-auto max-w-[140px] object-contain animate-fade-in"} />
               </span>
               {!collapsed && <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-sidebar-foreground/70" />}
             </button>
@@ -293,7 +294,7 @@ const AppSidebar = () => {
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 rounded-lg border border-transparent p-2.5 cursor-pointer hover:border-border"
                   >
-                    <span className={`w-9 h-9 rounded-lg shrink-0 flex items-center justify-center overflow-hidden ${company.current ? "bg-white p-1" : ""}`}><img src={company.logo} alt={company.name} className={company.current ? "w-full h-full object-contain" : "w-full h-full object-cover"} /></span>
+                    <img src={company.logo} alt={company.name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-border" />
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                         {company.name}
