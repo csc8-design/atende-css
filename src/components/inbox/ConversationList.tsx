@@ -6,7 +6,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getConversationWait, type WaitLevel } from "@/lib/conversationWait";
 import { stripAgentSignature } from "@/lib/agentSignature";
 import ChannelBadge from "@/components/shared/ChannelBadge";
-import cssLogo from "@/assets/atendecss_logo.png.asset.json";
 
 interface ConversationListProps {
   conversations: ConversationWithContact[];
@@ -51,6 +50,14 @@ const initialsOf = (name: string) => name
   .join("")
   .slice(0, 2)
   .toUpperCase();
+
+const avatarColorOf = (name: string) => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return `hsl(${Math.abs(hash % 360)}, 55%, 45%)`;
+};
 
 const ConversationListSkeleton = () => (
   <div aria-hidden="true">
@@ -288,8 +295,11 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
                     <div className="relative flex-shrink-0">
                       <Avatar className="w-[38px] h-[38px]">
                         <AvatarImage src={conversation.contacts.avatar_url || undefined} alt={conversation.contacts.name} />
-                        <AvatarFallback className="bg-white p-1">
-                          <img src={cssLogo.url} alt="CSS" className="w-full h-full object-contain" />
+                        <AvatarFallback
+                          className="text-xs font-semibold text-white"
+                          style={{ backgroundColor: avatarColorOf(conversation.contacts.name || "") }}
+                        >
+                          {initialsOf(conversation.contacts.name || "?")}
                         </AvatarFallback>
                       </Avatar>
                       <div className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-card ${statusColor}`} />
