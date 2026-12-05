@@ -294,7 +294,6 @@ const AppSidebar = () => {
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 rounded-lg border border-transparent p-2.5 cursor-pointer hover:border-border"
                   >
-                    <img src={company.logo} alt={company.name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-border" />
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                         {company.name}
