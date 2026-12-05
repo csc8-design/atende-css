@@ -190,7 +190,7 @@ const AppSidebar = () => {
   });
 
   const itemBase = "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors";
-  const itemActive = "bg-sidebar-accent text-sidebar-accent-foreground font-semibold";
+  const itemActive = "bg-sidebar-accent text-sidebar-accent-foreground font-semibold sidebar-item-active";
   const itemIdle = "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground";
 
   const NavIcon = ({ icon: Icon, active, small }: { icon: LucideIcon; active: boolean; small?: boolean }) => (
