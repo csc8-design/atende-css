@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -20,6 +20,7 @@ export type Database = {
           department_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           department_id: string
@@ -47,6 +48,7 @@ export type Database = {
           id: string
           notified_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           conversation_id: string
@@ -70,6 +72,7 @@ export type Database = {
           is_used: boolean
           suggestion_type: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -110,6 +113,7 @@ export type Database = {
           status: string
           whatsapp_message_id: string | null
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           contact_id: string
@@ -180,6 +184,7 @@ export type Database = {
           total_contacts: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_delay_seconds?: number | null
           batch_size?: number | null
@@ -245,6 +250,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           id?: string
@@ -293,6 +299,7 @@ export type Database = {
           updated_at: string
           welcome_message: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_transfer_to_agent?: boolean
           created_at?: string
@@ -344,17 +351,18 @@ export type Database = {
           conversation_id: string | null
           created_at: string
           id: string
-          messages: Json
+          messages: NonNullable<Json>
           transferred_to_agent: boolean | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chatbot_config_id?: string | null
           contact_id?: string | null
           conversation_id?: string | null
           created_at?: string
           id?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           transferred_to_agent?: boolean | null
           updated_at?: string
         }
@@ -364,7 +372,7 @@ export type Database = {
           conversation_id?: string | null
           created_at?: string
           id?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           transferred_to_agent?: boolean | null
           updated_at?: string
         }
@@ -401,6 +409,7 @@ export type Database = {
           name: string
           usage_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -431,6 +440,7 @@ export type Database = {
           models: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brands?: string[]
           contact_id: string
@@ -491,6 +501,7 @@ export type Database = {
           whatsapp_id: string | null
           zip_code: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           assigned_agent_id?: string | null
@@ -555,6 +566,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           content: string
@@ -587,6 +599,7 @@ export type Database = {
           level: string
           notified_at: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           id?: string
@@ -616,6 +629,7 @@ export type Database = {
           conversation_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           tag_id: string
@@ -662,6 +676,7 @@ export type Database = {
           unread_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_summary?: string | null
           assigned_agent_id?: string | null
@@ -739,6 +754,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_agent_id?: string | null
           company_name?: string | null
@@ -797,6 +813,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -827,6 +844,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
@@ -863,6 +881,7 @@ export type Database = {
           group_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department_id: string
@@ -895,6 +914,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -922,6 +942,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           calendar_id?: string | null
@@ -956,6 +977,7 @@ export type Database = {
           name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           channel_type?: Database["public"]["Enums"]["channel_type"]
@@ -993,6 +1015,7 @@ export type Database = {
           sender_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           content: string
@@ -1064,6 +1087,7 @@ export type Database = {
           uf: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           cidade?: string | null
@@ -1159,6 +1183,7 @@ export type Database = {
           total_leads: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           completed_at?: string | null
@@ -1235,6 +1260,7 @@ export type Database = {
           sender_type: Database["public"]["Enums"]["message_sender_type"]
           whatsapp_message_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           conversation_id: string
@@ -1282,6 +1308,7 @@ export type Database = {
           updated_by: string | null
           verify_token: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
           app_id?: string | null
@@ -1315,6 +1342,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1348,6 +1376,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1399,6 +1428,7 @@ export type Database = {
           state: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_agent_id?: string | null
           city?: string | null
@@ -1474,6 +1504,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -1506,12 +1537,13 @@ export type Database = {
           id: string
           last_message_at: string | null
           last_message_preview: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           phone: string
           status: string
           unread_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           assigned_agent_id?: string | null
@@ -1525,7 +1557,7 @@ export type Database = {
           id?: string
           last_message_at?: string | null
           last_message_preview?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           phone: string
           status?: string
           unread_count?: number
@@ -1544,7 +1576,7 @@ export type Database = {
           id?: string
           last_message_at?: string | null
           last_message_preview?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           phone?: string
           status?: string
           unread_count?: number
@@ -1556,33 +1588,34 @@ export type Database = {
         Row: {
           ai_summary: string | null
           conversation_id: string
-          criteria: Json
+          criteria: NonNullable<Json>
           disqualified: boolean
           last_analyzed_at: string | null
           last_message_count: number
-          lead_data: Json
+          lead_data: NonNullable<Json>
           score: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_summary?: string | null
           conversation_id: string
-          criteria?: Json
+          criteria?: NonNullable<Json>
           disqualified?: boolean
           last_analyzed_at?: string | null
           last_message_count?: number
-          lead_data?: Json
+          lead_data?: NonNullable<Json>
           score?: number
           updated_at?: string
         }
         Update: {
           ai_summary?: string | null
           conversation_id?: string
-          criteria?: Json
+          criteria?: NonNullable<Json>
           disqualified?: boolean
           last_analyzed_at?: string | null
           last_message_count?: number
-          lead_data?: Json
+          lead_data?: NonNullable<Json>
           score?: number
           updated_at?: string
         }
@@ -1606,10 +1639,11 @@ export type Database = {
           id: string
           media_type: string | null
           media_url: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           sender_name: string | null
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           conversation_id: string
@@ -1619,7 +1653,7 @@ export type Database = {
           id?: string
           media_type?: string | null
           media_url?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           sender_name?: string | null
           sent_at?: string
         }
@@ -1632,7 +1666,7 @@ export type Database = {
           id?: string
           media_type?: string | null
           media_url?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           sender_name?: string | null
           sent_at?: string
         }
@@ -1657,6 +1691,7 @@ export type Database = {
           shortcut: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -1701,6 +1736,7 @@ export type Database = {
           responded_at: string | null
           whatsapp_message_id: string | null
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           comment?: string | null
@@ -1769,6 +1805,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           contact_id?: string | null
@@ -1824,17 +1861,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1845,6 +1883,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -1865,6 +1904,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1882,7 +1922,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cleanup_old_messages: { Args: never; Returns: undefined }
+      cleanup_old_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       close_conversation: {
         Args: { _closing_reason: string; _conversation_id: string }
         Returns: undefined
