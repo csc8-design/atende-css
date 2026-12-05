@@ -1,4 +1,3 @@
-import cssCompanyLogo from "@/assets/atendecss_logo.png.asset.json";
 import cbmaqCompanyLogo from "@/assets/atendecbmaq_logo.png.asset.json";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -66,7 +65,7 @@ const COMPANY_LINKS = [
     description: "Bicicletas elétricas e patinetes",
     url: "https://atendecss.appcbmaq.com.br/",
     short: "CSS",
-    logo: cssCompanyLogo.url,
+    logo: "/css-logo.png",
     current: true,
   },
   {
@@ -294,7 +293,7 @@ const AppSidebar = () => {
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 rounded-lg border border-transparent p-2.5 cursor-pointer hover:border-border"
                   >
-                    <img src={company.logo} alt={company.name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-border" />
+                    <span className={`w-9 h-9 rounded-lg shrink-0 flex items-center justify-center overflow-hidden ${company.current ? "bg-white p-1" : ""}`}><img src={company.logo} alt={company.name} className={company.current ? "w-full h-full object-contain" : "w-full h-full object-cover"} /></span>
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                         {company.name}
