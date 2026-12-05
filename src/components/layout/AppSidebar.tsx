@@ -6,10 +6,13 @@ import {
   Bookmark,
   Brain,
   BriefcaseBusiness,
+  Building2,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ExternalLink,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -54,6 +57,23 @@ type NavItem = {
 };
 
 const SECTION_ORDER = ["GERAL", "COMERCIAL", "SISTEMA"] as const;
+
+const COMPANY_LINKS = [
+  {
+    name: "AtendeCSS",
+    description: "Bicicletas elétricas e patinetes",
+    url: "https://atendecss.appcbmaq.com.br/",
+    short: "CSS",
+    current: true,
+  },
+  {
+    name: "AtendeCBMaq",
+    description: "Máquinas pesadas e equipamentos",
+    url: "https://atendimento.appcbmaq.com.br/",
+    short: "CB",
+    current: false,
+  },
+];
 
 const allNavItems: NavItem[] = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ["admin", "manager"], section: "GERAL", exact: true },
@@ -241,8 +261,55 @@ const AppSidebar = () => {
 
   return (
     <aside className={`h-screen sticky top-0 flex flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ${collapsed ? "w-[72px]" : isAgent ? "w-[220px]" : "w-[240px]"}`}>
-      <div className={`flex items-center justify-center h-16 border-b border-sidebar-border overflow-hidden ${collapsed ? "px-3" : "px-4"}`}>
-        <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-9 w-9 object-contain" : "h-10 w-auto max-w-[180px] object-contain animate-fade-in"} />
+      <div className={`flex items-center h-16 border-b border-sidebar-border ${collapsed ? "justify-center px-3" : "px-3"}`}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Selecionar empresa"
+              title="Selecionar empresa"
+              className={`flex items-center rounded-lg hover:bg-sidebar-hover transition-colors ${collapsed ? "justify-center w-10 h-11" : "w-full gap-2 px-2 py-1.5"}`}
+            >
+              <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-9 w-9 object-contain" : "h-9 w-auto max-w-[150px] object-contain animate-fade-in"} />
+              {!collapsed && <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-muted-foreground" />}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={10} className="w-72 p-2">
+            <div className="px-2 pb-2 pt-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Empresas</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Selecione um atendimento para abrir</p>
+            </div>
+            <div className="space-y-1">
+              {COMPANY_LINKS.map((company) => (
+                <DropdownMenuItem key={company.url} asChild className="p-0 focus:bg-secondary">
+                  <a
+                    href={company.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-lg border border-transparent p-2.5 cursor-pointer hover:border-border"
+                  >
+                    <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-[11px] font-bold ${company.current ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
+                      {company.short}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                        {company.name}
+                        {company.current && <Check className="w-3.5 h-3.5 text-success" />}
+                      </span>
+                      <span className="block text-[11px] text-muted-foreground truncate">{company.description}</span>
+                    </span>
+                    <ExternalLink className="w-4 h-4 shrink-0 text-muted-foreground" />
+                  </a>
+                </DropdownMenuItem>
+              ))}
+            </div>
+            <DropdownMenuSeparator className="my-2" />
+            <div className="flex items-center gap-2 px-2 pb-1 text-[11px] text-muted-foreground">
+              <Building2 className="w-3.5 h-3.5" />
+              Ambientes independentes
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <nav className="flex-1 pt-1 pb-4 px-3 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
