@@ -1,0 +1,44 @@
+[
+  {
+    "capability": "Tela de entrada e transição de login",
+    "source": "connect-grow-main/src/pages/Auth.tsx e components/auth/LoginTransition.tsx",
+    "outcome": "Reproduzir o layout com a marca e as cores semânticas da CSS",
+    "status": "pending",
+    "next_action": "Implementar e verificar entrada sem alterar autenticação"
+  },
+  {
+    "capability": "Navegação e estrutura visual",
+    "source": "connect-grow-main/src/components/layout",
+    "outcome": "Aproveitar o comportamento visual, preservando páginas removidas, papéis e marca CSS",
+    "status": "pending",
+    "next_action": "Adaptar somente frontend"
+  },
+  {
+    "capability": "Atendimento, filtros e painel de contato",
+    "source": "connect-grow-main/src/pages/Inbox.tsx e components/inbox",
+    "outcome": "Reproduzir o layout e as funções reais, sem botões decorativos",
+    "status": "pending",
+    "next_action": "Adaptar aos hooks e dados atuais"
+  },
+  {
+    "capability": "Envio e exibição de áudio, foto, vídeo e documentos",
+    "source": "Referência e implementação atual de mídia privada",
+    "outcome": "Adicionar conversão de voz para OGG e manter uploads privados assinados",
+    "status": "pending",
+    "next_action": "Testar preparação e envio sem entrega real não autorizada"
+  },
+  {
+    "capability": "Banco, autenticação, WhatsApp, número e credenciais",
+    "source": "Projeto atual",
+    "outcome": "Preservar integralmente; nenhum dado ou segredo da referência será importado",
+    "status": "preserved",
+    "next_action": "Nenhuma alteração"
+  },
+  {
+    "capability": "Páginas CBMaq, Evolution API e acessos fixos",
+    "source": "Projeto atual",
+    "outcome": "Manter removidos ou desativados conforme as regras atuais",
+    "status": "preserved",
+    "next_action": "Não reintroduzir"
+  }
+]
