@@ -978,7 +978,7 @@ const ContactPanel = ({ conversation, onConversationUpdate, onConversationPatch,
   const avatarBgColor = getAvatarColor(contact.name);
 
   return (
-    <div className={`${isMobile ? "w-full flex-1" : "w-[280px]"} border-l border-border bg-card overflow-y-auto scrollbar-thin`}>
+    <div className={`${isMobile ? "w-full flex-1" : "w-full h-full"} bg-card overflow-y-auto scrollbar-thin`}>
       {/* Mobile back header */}
       {isMobile && onBack && (
         <div className="sticky top-0 z-10 bg-card border-b border-border flex items-center gap-3 px-4 h-14">

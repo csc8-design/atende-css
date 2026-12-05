@@ -57,6 +57,13 @@
     --gradient-primary: linear-gradient(135deg, hsl(220, 83%, 54%), hsl(216, 88%, 62%));
     --gradient-sidebar: linear-gradient(180deg, hsl(0, 0%, 100%), hsl(0, 0%, 100%));
     --gradient-card: linear-gradient(135deg, hsl(0, 0%, 100%), hsl(216, 38%, 98%));
+    --gradient-auth: radial-gradient(120% 85% at 50% 20%, hsl(0, 0%, 100%) 0%, hsl(218, 72%, 95%) 55%, hsl(216, 38%, 96%) 100%);
+    --auth-foreground: 220 52% 20%;
+    --auth-subtitle: 217 20% 42%;
+    --auth-footer: 217 20% 49%;
+    --auth-accent: 220 83% 54%;
+    --bubble-out: 218 72% 95%;
+    --chat-bg: 216 38% 98%;
 
     --shadow-sm: 0 1px 2px 0 hsl(200 15% 10% / 0.04);
     --shadow-md: 0 4px 6px -1px hsl(200 15% 10% / 0.06), 0 2px 4px -2px hsl(200 15% 10% / 0.04);
@@ -126,6 +133,43 @@
     font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: 0;
   }
+}
+
+.auth-page {
+  background: var(--gradient-auth);
+}
+
+@keyframes auth-entry-overlay {
+  0%, 68% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes auth-entry-brand {
+  from { opacity: 0.65; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes auth-entry-spin {
+  to { transform: rotate(360deg); }
+}
+
+.auth-entry-overlay {
+  background: var(--gradient-auth);
+  animation: auth-entry-overlay 1.4s ease-in-out forwards;
+}
+
+.auth-entry-brand {
+  animation: auth-entry-brand 0.4s ease-out both;
+}
+
+.auth-entry-spinner {
+  animation: auth-entry-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-entry-overlay { animation-duration: 0.18s; }
+  .auth-entry-brand,
+  .auth-entry-spinner { animation: none; }
 }
 
 @layer utilities {

@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
@@ -20,9 +19,11 @@ const Inbox = () => {
   const [selected, setSelected] = useState<ConversationWithContact | null>(null);
   const [newConvOpen, setNewConvOpen] = useState(false);
   const [showContactPanel, setShowContactPanel] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(false);
   const [conversationPatches, setConversationPatches] = useState<Record<string, Partial<ConversationWithContact>>>({});
   const { conversations, loading, refetch } = useConversations();
+  const [panelOpen, setPanelOpen] = useState<boolean>(() => (
+    typeof window !== "undefined" && localStorage.getItem("inbox-panel-open") === "1"
+  ));
 
   const mergedConversations = useMemo(() => conversations.map((conversation) => ({
     ...conversation,
@@ -30,41 +31,28 @@ const Inbox = () => {
   })), [conversations, conversationPatches]);
 
   const handleSelect = useCallback(async (conversation: ConversationWithContact) => {
-    setSelected({
-      ...conversation,
-      unread_count: isAdmin ? conversation.unread_count : 0,
-    });
+    setSelected({ ...conversation, unread_count: isAdmin ? conversation.unread_count : 0 });
     if (!isAdmin) {
       setConversationPatches((prev) => ({
         ...prev,
-        [conversation.id]: {
-          ...(prev[conversation.id] || {}),
-          unread_count: 0,
-        },
+        [conversation.id]: { ...(prev[conversation.id] || {}), unread_count: 0 },
       }));
     }
     if (!isAdmin && conversation.unread_count > 0) {
-      await supabase
-        .from("conversations")
-        .update({ unread_count: 0 })
-        .eq("id", conversation.id);
+      await supabase.from("conversations").update({ unread_count: 0 }).eq("id", conversation.id);
     }
   }, [isAdmin]);
 
-  // Keep `selected` in sync when realtime updates the conversations list
   useEffect(() => {
     if (!selected) return;
-    const fresh = mergedConversations.find(c => c.id === selected.id);
-    if (fresh && fresh !== selected) {
-      setSelected(fresh);
-    }
+    const fresh = mergedConversations.find((c) => c.id === selected.id);
+    if (fresh && fresh !== selected) setSelected(fresh);
   }, [mergedConversations, selected]);
 
-  // Auto-select conversation from URL ?conversation=<id>
   useEffect(() => {
     const convId = searchParams.get("conversation");
     if (!convId || loading) return;
-    const conv = mergedConversations.find(c => c.id === convId);
+    const conv = mergedConversations.find((c) => c.id === convId);
     if (conv && (!selected || selected.id !== convId)) {
       handleSelect(conv);
       searchParams.delete("conversation");
@@ -76,30 +64,18 @@ const Inbox = () => {
     const fresh = await refetch();
     setConversationPatches((prev) => {
       const next = { ...prev };
-      fresh.forEach((conversation) => {
-        delete next[conversation.id];
-      });
+      fresh.forEach((conversation) => { delete next[conversation.id]; });
       return next;
     });
-    setSelected(prev => {
-      if (!prev) return null;
-      const updated = fresh.find(c => c.id === prev.id);
-      return updated || null;
-    });
+    setSelected((prev) => prev ? fresh.find((c) => c.id === prev.id) || null : null);
   };
 
   const handleConversationPatch = useCallback((patch: ConversationPatch) => {
     setConversationPatches((prev) => ({
       ...prev,
-      [patch.id]: {
-        ...(prev[patch.id] || {}),
-        ...patch,
-      },
+      [patch.id]: { ...(prev[patch.id] || {}), ...patch },
     }));
-    setSelected((prev) => {
-      if (!prev || prev.id !== patch.id) return prev;
-      return { ...prev, ...patch };
-    });
+    setSelected((prev) => prev?.id === patch.id ? { ...prev, ...patch } : prev);
   }, []);
 
   const handleBack = () => {
@@ -107,13 +83,25 @@ const Inbox = () => {
     setShowContactPanel(false);
   };
 
-  const hideBottomNav = isMobile && (!!selected);
+  const togglePanel = () => {
+    setPanelOpen((current) => {
+      localStorage.setItem("inbox-panel-open", current ? "0" : "1");
+      return !current;
+    });
+  };
 
-  // Mobile: single-panel navigation
+  useEffect(() => {
+    const onResize = () => { if (window.innerWidth < 1280) setPanelOpen(false); };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const hideBottomNav = isMobile && !!selected;
+
   if (isMobile) {
     return (
       <AppLayout hideBottomNav={hideBottomNav}>
-        <div className={`flex flex-col ${hideBottomNav ? 'h-[100dvh]' : 'h-[calc(100dvh-56px)]'}`}>
+        <div className={`flex flex-col ${hideBottomNav ? "h-[100dvh]" : "h-[calc(100dvh-56px)]"}`}>
           {!selected ? (
             <ConversationList
               conversations={mergedConversations}
@@ -141,13 +129,12 @@ const Inbox = () => {
             />
           )}
         </div>
-
         <NewConversationModal
           open={newConvOpen}
           onClose={() => setNewConvOpen(false)}
           onConversationCreated={async (id) => {
             const fresh = await refetch();
-            const conv = fresh.find(c => c.id === id);
+            const conv = fresh.find((c) => c.id === id);
             if (conv) setSelected(conv);
           }}
         />
@@ -155,10 +142,9 @@ const Inbox = () => {
     );
   }
 
-  // Desktop: multi-panel
   return (
     <AppLayout>
-      <div className="flex h-screen overflow-hidden">
+      <div className="flex h-screen overflow-hidden gap-2.5 p-2.5 bg-background">
         <ConversationList
           conversations={mergedConversations}
           loading={loading}
@@ -166,34 +152,28 @@ const Inbox = () => {
           onSelect={handleSelect}
           onNewConversation={() => setNewConvOpen(true)}
         />
-        <div className="relative flex flex-1 min-w-0">
-          <ChatArea conversation={selected} onConversationPatch={handleConversationPatch} />
-          {selected && (
-            <button
-              onClick={() => setPanelOpen((v) => !v)}
-              aria-label={panelOpen ? "Recolher informações do contato" : "Mostrar informações do contato"}
-              title={panelOpen ? "Recolher informações" : "Mostrar informações"}
-              className="absolute right-0 top-1/2 -translate-y-1/2 z-20 h-12 w-4 flex items-center justify-center rounded-l-md border border-r-0 border-border bg-card text-muted-foreground hover:text-foreground shadow-sm"
-            >
-              {panelOpen ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
-            </button>
-          )}
-        </div>
-        {panelOpen && (
-          <ContactPanel
+        <div className="flex-1 min-w-0 flex">
+          <ChatArea
             conversation={selected}
-            onConversationUpdate={handleConversationUpdate}
             onConversationPatch={handleConversationPatch}
+            onShowContact={togglePanel}
+            contactPanelOpen={panelOpen}
           />
-        )}
+          <div className={`shrink-0 overflow-hidden transition-[width] duration-200 ${panelOpen && selected ? "w-[290px] ml-2.5 rounded-xl border border-border" : "w-0"}`}>
+            <ContactPanel
+              conversation={selected}
+              onConversationUpdate={handleConversationUpdate}
+              onConversationPatch={handleConversationPatch}
+            />
+          </div>
+        </div>
       </div>
-
       <NewConversationModal
         open={newConvOpen}
         onClose={() => setNewConvOpen(false)}
         onConversationCreated={async (id) => {
           const fresh = await refetch();
-          const conv = fresh.find(c => c.id === id);
+          const conv = fresh.find((c) => c.id === id);
           if (conv) setSelected(conv);
         }}
       />

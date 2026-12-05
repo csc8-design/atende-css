@@ -1,22 +1,36 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useBranding } from "@/hooks/useBranding";
 import {
+  Activity,
+  BarChart3,
+  Bookmark,
+  Brain,
+  BriefcaseBusiness,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Zap,
-  Settings,
-  Sun,
-  Moon,
-  LogOut,
-  User,
   ChevronUp,
-  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  MessageSquare,
+  Moon,
+  Settings,
+  Star,
+  Sun,
+  Timer,
+  TrendingUp,
+  User,
+  Users,
+  Wrench,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
-import { EVOLUTION_ENABLED } from "@/lib/features";
+import { useBranding } from "@/hooks/useBranding";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/contexts/AuthContext";
+import { EVOLUTION_ENABLED } from "@/lib/features";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DropdownMenu,
@@ -26,44 +40,58 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const COMERCIAL_DEPT_ID = "11111111-0001-4000-8000-000000000001";
+type NavItem = {
+  icon: LucideIcon;
+  label: string;
+  path: string;
+  roles: string[];
+  section: "GERAL" | "COMERCIAL" | "SISTEMA";
+  exact?: boolean;
+  requiresComercial?: boolean;
+  requiresQualEmail?: boolean;
+  requiresEvolution?: boolean;
+  children?: NavItem[];
+};
 
-const SECTION_ORDER = ["GERAL", "COMERCIAL", "SISTEMA"];
+const SECTION_ORDER = ["GERAL", "COMERCIAL", "SISTEMA"] as const;
 
-const allNavItems: any[] = [
-  { label: "Atendimento", path: "/inbox", roles: ["admin", "manager", "agent"], section: "GERAL" },
+const allNavItems: NavItem[] = [
+  { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ["admin", "manager"], section: "GERAL", exact: true },
+  { icon: MessageSquare, label: "Atendimento", path: "/inbox", roles: ["admin", "manager", "agent"], section: "GERAL" },
   {
+    icon: BriefcaseBusiness,
     label: "Carteira de Clientes",
     path: "/carteira",
     roles: ["admin", "manager", "agent"],
     section: "COMERCIAL",
     children: [
-      { label: "Minha Carteira", path: "/minha-carteira", roles: ["admin", "manager", "agent"] },
-      { label: "Análise de Interações", path: "/carteira/analise", roles: ["admin", "manager"] },
+      { icon: Bookmark, label: "Minha Carteira", path: "/minha-carteira", roles: ["admin", "manager", "agent"], section: "COMERCIAL" },
+      { icon: BarChart3, label: "Análise de Interações", path: "/carteira/analise", roles: ["admin", "manager"], section: "COMERCIAL" },
     ],
   },
-  { label: "Qualificação IA", path: "/qualificacao", roles: ["admin", "manager", "agent"], section: "COMERCIAL", requiresQualEmail: true, requiresEvolution: true },
-  { label: "SLA - Atendimento", path: "/sla", roles: ["admin", "manager"], section: "COMERCIAL" },
-  { label: "Campanhas", path: "/campaigns", roles: ["admin", "manager", "agent"], section: "COMERCIAL", requiresQualEmail: true },
+  { icon: Brain, label: "Qualificação IA", path: "/qualificacao", roles: ["admin", "manager", "agent"], section: "COMERCIAL", requiresQualEmail: true, requiresEvolution: true },
+  { icon: Timer, label: "SLA - Atendimento", path: "/sla", roles: ["admin", "manager"], section: "COMERCIAL" },
+  { icon: Megaphone, label: "Campanhas", path: "/campaigns", roles: ["admin", "manager", "agent"], section: "COMERCIAL", requiresQualEmail: true },
   {
+    icon: Wrench,
     label: "Utilitários",
     path: "/utilitarios",
     roles: ["admin", "manager", "agent"],
     section: "SISTEMA",
     children: [
-      { label: "Monitoramento", path: "/monitoring", roles: ["admin", "manager"] },
-      { label: "IA & Chatbot", path: "/chatbot", roles: ["admin", "manager"] },
-      { label: "Contatos", path: "/contacts", roles: ["admin", "manager", "agent"] },
-      { label: "Relatórios", path: "/reports", roles: ["admin", "manager"] },
-      { label: "Avaliações", path: "/satisfaction", roles: ["admin", "manager"] },
-      { label: "CRM", path: "/crm", roles: ["admin", "manager", "agent"], requiresComercial: true },
+      { icon: Activity, label: "Monitoramento", path: "/monitoring", roles: ["admin", "manager"], section: "SISTEMA" },
+      { icon: Brain, label: "IA & Chatbot", path: "/chatbot", roles: ["admin", "manager"], section: "SISTEMA" },
+      { icon: Users, label: "Contatos", path: "/contacts", roles: ["admin", "manager", "agent"], section: "SISTEMA" },
+      { icon: BarChart3, label: "Relatórios", path: "/reports", roles: ["admin", "manager"], section: "SISTEMA" },
+      { icon: Star, label: "Avaliações", path: "/satisfaction", roles: ["admin", "manager"], section: "SISTEMA" },
+      { icon: TrendingUp, label: "CRM", path: "/crm", roles: ["admin", "manager", "agent"], section: "SISTEMA", requiresComercial: true },
     ],
   },
-  { label: "Configurações", path: "/settings", roles: ["admin", "manager", "agent"], section: "SISTEMA" },
+  { icon: Settings, label: "Configurações", path: "/settings", roles: ["admin", "manager", "agent"], section: "SISTEMA" },
 ];
 
 const AppSidebar = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isInComercial, setIsInComercial] = useState(false);
   const location = useLocation();
@@ -72,7 +100,6 @@ const AppSidebar = () => {
   const { profile, user, roles, signOut } = useAuth();
   const { branding } = useBranding();
 
-  // Check if agent is in any Comercial dept (admin/manager always see)
   useEffect(() => {
     if (!user) return;
     if (roles.includes("admin") || roles.includes("manager")) {
@@ -80,23 +107,19 @@ const AppSidebar = () => {
       return;
     }
     (async () => {
-      const { data: depts } = await supabase
-        .from("departments")
-        .select("id")
-        .ilike("name", "Comercial%");
-      const ids = (depts || []).map((d: any) => d.id);
-      if (ids.length === 0) { setIsInComercial(false); return; }
+      const { data: departments } = await supabase.from("departments").select("id").ilike("name", "Comercial%");
+      const ids = (departments || []).map((department) => department.id);
+      if (!ids.length) { setIsInComercial(false); return; }
       const { data } = await supabase
         .from("agent_departments")
         .select("id")
         .eq("agent_id", user.id)
         .in("department_id", ids)
         .limit(1);
-      setIsInComercial(!!(data && data.length));
+      setIsInComercial(!!data?.length);
     })();
   }, [user, roles]);
 
-  // Fetch unread conversations count
   useEffect(() => {
     if (!user) return;
     const fetchUnread = async () => {
@@ -116,137 +139,70 @@ const AppSidebar = () => {
   }, [user]);
 
   const isDark = theme === "dark" || (theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const isAgent = !roles.includes("admin") && !roles.includes("manager");
+  const hasQualEmailAccess = roles.includes("admin") || roles.includes("manager");
+  const displayName = (profile?.full_name || "Usuário").split(/\s+[-–|]\s+/)[0];
+  const initials = displayName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  const roleName = roles.includes("admin") ? "Administrador" : roles.includes("manager") ? "Gerente" : "Agente";
+  const activeLogo = branding.logo_url || "/css-logo.png";
 
-  const toggleTheme = () => {
-    setTheme(isDark ? "light" : "dark");
+  const filterItem = (item: NavItem): NavItem | null => {
+    if (!item.roles.some((role) => roles.includes(role as any))) return null;
+    if (item.requiresComercial && !isInComercial) return null;
+    if (item.requiresQualEmail && !hasQualEmailAccess) return null;
+    if (item.requiresEvolution && !EVOLUTION_ENABLED) return null;
+    if (!item.children) return item;
+    const children = item.children.map(filterItem).filter(Boolean) as NavItem[];
+    return children.length ? { ...item, children } : null;
   };
 
-  const initials = (profile?.full_name || "U")
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  const roleName = roles.includes("admin") ? "Administrador" : roles.includes("manager") ? "Gerente" : "Agente";
-
-  const isAgent = !roles.includes("admin") && !roles.includes("manager");
-
-  const hasQualEmailAccess = roles.includes("admin") || roles.includes("manager");
-
-  const filteredNavItems = allNavItems
-    .map((item: any) => {
-      if (!item.children) return item;
-      const kids = item.children.filter((c: any) => {
-        if (!c.roles.some((r: string) => roles.includes(r as any))) return false;
-        if (c.requiresComercial && !isInComercial) return false;
-        if (c.requiresQualEmail && !hasQualEmailAccess) return false;
-        if (c.requiresEvolution && !EVOLUTION_ENABLED) return false;
-        return true;
-      });
-      return { ...item, children: kids };
-    })
-    .filter((item: any) => {
-      if (!item.roles.some((r: string) => roles.includes(r as any))) return false;
-      if (item.requiresComercial && !isInComercial) return false;
-      if (item.requiresQualEmail && !hasQualEmailAccess) return false;
-      if (item.requiresEvolution && !EVOLUTION_ENABLED) return false;
-      if (item.children && item.children.length === 0) return false;
-      return true;
-    });
-
-  // Dashboard belongs to GERAL and only shows for admin/manager
-  const navItems = isAgent
-    ? filteredNavItems
-    : [
-        { label: "Dashboard", path: "/", roles: ["admin", "manager"], section: "GERAL", exact: true },
-        ...filteredNavItems,
-      ];
-
-  // Group by section, keeping SECTION_ORDER
-  const sections = SECTION_ORDER.map((name) => ({
-    name,
-    items: navItems.filter((it: any) => (it.section || "GERAL") === name),
-  })).filter((s) => s.items.length > 0);
-
-  // Track open state for grouped nav items
+  const navItems = allNavItems.map(filterItem).filter(Boolean) as NavItem[];
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    filteredNavItems.forEach((it: any) => {
-      if (it.children) {
-        initial[it.path] = it.children.some((c: any) => location.pathname.startsWith(c.path));
-      }
+    allNavItems.forEach((item) => {
+      if (item.children) initial[item.path] = item.children.some((child) => location.pathname.startsWith(child.path));
     });
     return initial;
   });
 
-  const renderDot = (active: boolean) => (
-    <span
-      className={`w-1.5 h-1.5 rounded-full flex-shrink-0 transition-colors ${
-        active ? "bg-primary" : "bg-sidebar-foreground/30"
-      }`}
-    />
+  const itemBase = "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors";
+  const itemActive = "bg-sidebar-accent text-sidebar-accent-foreground font-semibold";
+  const itemIdle = "text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary";
+
+  const NavIcon = ({ icon: Icon, active, small }: { icon: LucideIcon; active: boolean; small?: boolean }) => (
+    <Icon aria-hidden="true" className={`flex-shrink-0 transition-colors ${small ? "w-4 h-4" : "w-[18px] h-[18px]"} ${active ? "text-sidebar-accent-foreground" : "text-muted-foreground group-hover:text-primary"}`} />
   );
 
-  const renderNavEntry = (item: any) => {
-    // Grouped item with children
+  const renderNavEntry = (item: NavItem) => {
     if (item.children) {
-      const anyChildActive = item.children.some((c: any) => location.pathname.startsWith(c.path));
+      const anyChildActive = item.children.some((child) => location.pathname.startsWith(child.path));
       const isOpen = openGroups[item.path] ?? anyChildActive;
-
       if (collapsed) {
-        const first = item.children[0];
         return (
-          <Link
-            key={item.path}
-            to={first.path}
-            title={item.label}
-            className={`flex items-center justify-center px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group relative ${
-              anyChildActive
-                ? "bg-primary/15 text-primary"
-                : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary"
-            }`}
-          >
-            {renderDot(anyChildActive)}
-            <span className="absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-popover text-popover-foreground text-xs font-medium shadow-lg border border-border opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
-              {item.label}
-            </span>
+          <Link key={item.path} to={item.children[0].path} title={item.label} className={`${itemBase} justify-center ${anyChildActive ? itemActive : itemIdle}`}>
+            <item.icon className={`w-5 h-5 flex-shrink-0 ${anyChildActive ? "text-sidebar-accent-foreground" : "text-muted-foreground"}`} />
           </Link>
         );
       }
-
       return (
         <div key={item.path} className="flex flex-col">
           <button
             type="button"
-            onClick={() => setOpenGroups((s) => ({ ...s, [item.path]: !isOpen }))}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 w-full ${
-              anyChildActive
-                ? "bg-primary/15 text-primary"
-                : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary"
-            }`}
+            onClick={() => setOpenGroups((state) => ({ ...state, [item.path]: !isOpen }))}
+            aria-expanded={isOpen}
+            className={`${itemBase} w-full ${anyChildActive && !isOpen ? itemActive : anyChildActive ? "text-sidebar-accent-foreground hover:bg-sidebar-hover" : itemIdle}`}
           >
-            {renderDot(anyChildActive)}
-            <span className="animate-fade-in flex-1 text-left tracking-wide">{item.label}</span>
-            <ChevronDown
-              className={`w-4 h-4 flex-shrink-0 opacity-60 transition-transform ${isOpen ? "rotate-180" : ""}`}
-            />
+            <NavIcon icon={item.icon} active={anyChildActive} />
+            <span className="animate-fade-in flex-1 min-w-0 truncate text-left">{item.label}</span>
+            <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform opacity-60 ${isOpen ? "rotate-180" : ""}`} />
           </button>
           {isOpen && (
-            <div className="flex flex-col gap-1 mt-1 ml-[18px] pl-3 border-l border-sidebar-border">
-              {item.children.map((child: any) => {
+            <div className="flex flex-col gap-0.5 mt-1 ml-[20px] pl-2 border-l border-sidebar-border">
+              {item.children.map((child) => {
                 const childActive = location.pathname.startsWith(child.path);
                 return (
-                  <Link
-                    key={child.path}
-                    to={child.path}
-                    className={`flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all ${
-                      childActive
-                        ? "bg-primary/15 text-primary"
-                        : "text-sidebar-foreground/80 hover:bg-sidebar-hover hover:text-primary"
-                    }`}
-                  >
-                    {renderDot(childActive)}
+                  <Link key={child.path} to={child.path} aria-current={childActive ? "page" : undefined} className={`group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-all ${childActive ? itemActive : "text-sidebar-foreground/80 hover:bg-sidebar-hover hover:text-primary"}`}>
+                    <NavIcon icon={child.icon} active={childActive} small />
                     <span className="animate-fade-in">{child.label}</span>
                   </Link>
                 );
@@ -257,184 +213,44 @@ const AppSidebar = () => {
       );
     }
 
-    // Regular item
-    const isActive = item.exact
-      ? location.pathname === item.path
-      : location.pathname.startsWith(item.path);
+    const isActive = item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path);
     return (
-      <Link
-        key={item.path}
-        to={item.path}
-        title={collapsed ? item.label : undefined}
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group relative ${
-          isActive
-            ? "bg-primary/15 text-primary"
-            : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary"
-        }`}
-      >
-        {collapsed ? (
-          <span className="flex items-center justify-center w-full">{renderDot(isActive)}</span>
-        ) : (
-          renderDot(isActive)
-        )}
+      <Link key={item.path} to={item.path} aria-current={isActive ? "page" : undefined} title={collapsed ? item.label : undefined} className={`${itemBase} ${collapsed ? "justify-center" : ""} ${isActive ? itemActive : itemIdle}`}>
+        {collapsed ? <item.icon className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-sidebar-accent-foreground" : "text-muted-foreground"}`} /> : <NavIcon icon={item.icon} active={isActive} />}
         {!collapsed && <span className="animate-fade-in">{item.label}</span>}
         {item.path === "/inbox" && unreadCount > 0 && (
           <span className={`${collapsed ? "absolute -top-1 -right-1" : "ml-auto"} min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center`}>
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
-        {collapsed && (
-          <span className="absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-popover text-popover-foreground text-xs font-medium shadow-lg border border-border opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
-            {item.label}
-          </span>
-        )}
       </Link>
     );
   };
 
-  const renderSections = () =>
-    sections.map((section, idx) => (
-      <div key={section.name} className={idx === 0 ? "pb-1" : "pt-5 pb-1"}>
-        {!collapsed && (
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/45">
-            {section.name}
-          </p>
-        )}
-        <div className="flex flex-col gap-1">
-          {section.items.map((item: any) => renderNavEntry(item))}
-        </div>
-      </div>
-    ));
-
-  // Agent: sidebar with expand/collapse like admin
-  if (isAgent) {
+  const renderSections = () => SECTION_ORDER.map((section) => {
+    const items = navItems.filter((item) => item.section === section);
+    if (!items.length) return null;
     return (
-      <aside
-        className={`h-screen sticky top-0 flex flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 ${
-          collapsed ? "w-[72px]" : "w-[220px]"
-        }`}
-      >
-        {/* Logo */}
-        <div className={`flex items-center justify-center h-16 border-b border-sidebar-border overflow-hidden ${collapsed ? "px-3" : "px-0"}`}>
-          {collapsed ? (
-            branding.logo_url ? (
-              <img src={branding.logo_url} alt={branding.platform_name} className="h-8 object-contain flex-shrink-0" />
-            ) : (
-              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-                <Zap className="w-5 h-5 text-primary-foreground" />
-              </div>
-            )
-          ) : (
-            <img src={branding.logo_url || "/css-logo.png"} alt="CSS" className="max-w-[150px] max-h-11 object-contain animate-fade-in" />
-          )}
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 py-4 px-3 overflow-y-auto scrollbar-thin">
-          {renderSections()}
-        </nav>
-
-        {/* Notifications */}
-        <div className="px-3 pb-1">
-          <NotificationBell collapsed={collapsed} />
-        </div>
-
-        {/* User profile dropdown */}
-        <div className="px-3 pb-2 border-t border-sidebar-border pt-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium w-full text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary transition-colors">
-                {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="Avatar" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary flex-shrink-0">
-                    {initials}
-                  </div>
-                )}
-                {!collapsed && (
-                  <>
-                    <div className="flex-1 text-left min-w-0 animate-fade-in">
-                      <p className="text-sm font-medium truncate">{profile?.full_name || "Usuário"}</p>
-                      <p className="text-[10px] text-sidebar-foreground/60 truncate">{roleName}</p>
-                    </div>
-                    <ChevronUp className="w-4 h-4 flex-shrink-0 opacity-60" />
-                  </>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-56 mb-1">
-              <div className="px-3 py-2.5">
-                <p className="text-sm font-semibold text-foreground">{profile?.full_name || "Usuário"}</p>
-                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
-                <User className="w-4 h-4 mr-2" />
-                Meu Perfil
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/settings")}>
-                <Settings className="w-4 h-4 mr-2" />
-                Configurações
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={toggleTheme}>
-                {isDark ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
-                {isDark ? "Modo Claro" : "Modo Escuro"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive">
-                <LogOut className="w-4 h-4 mr-2" />
-                Sair
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Collapse toggle */}
-        <div className="px-3 pb-4">
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            className="flex items-center justify-center w-full py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary transition-colors"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-        </div>
-      </aside>
+      <div key={section} className="flex flex-col gap-1">
+        {!collapsed && <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/60 select-none">{section}</p>}
+        {collapsed && <div className="pt-3" />}
+        {items.map(renderNavEntry)}
+      </div>
     );
-  }
+  });
 
-  // Admin/Manager: full sidebar
   return (
-    <aside
-      className={`h-screen sticky top-0 flex flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 ${
-        collapsed ? "w-[72px]" : "w-[240px]"
-      }`}
-    >
-      {/* Logo */}
-      <div className={`flex items-center justify-center h-16 border-b border-sidebar-border overflow-hidden ${collapsed ? "px-3" : "px-0"}`}>
-        {collapsed ? (
-          branding.logo_url ? (
-            <img src={branding.logo_url} alt={branding.platform_name} className="h-8 object-contain flex-shrink-0" />
-          ) : (
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-              <Zap className="w-4 h-4 text-primary-foreground" />
-            </div>
-          )
-        ) : (
-          <img src={branding.logo_url || "/css-logo.png"} alt="CSS" className="max-w-[165px] max-h-12 object-contain animate-fade-in" />
-        )}
+    <aside className={`h-screen sticky top-0 flex flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ${collapsed ? "w-[72px]" : isAgent ? "w-[220px]" : "w-[240px]"}`}>
+      <div className={`flex items-center justify-center h-16 border-b border-sidebar-border overflow-hidden ${collapsed ? "px-3" : "px-4"}`}>
+        <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-9 w-9 object-contain" : "h-10 w-auto max-w-[180px] object-contain animate-fade-in"} />
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 py-4 px-3 overflow-y-auto scrollbar-thin">
+      <nav className="flex-1 pt-1 pb-4 px-3 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
         {renderSections()}
       </nav>
 
-      {/* Notifications */}
-      <div className="px-3 pb-1">
-        <NotificationBell collapsed={collapsed} />
-      </div>
+      <div className="px-3 pb-1"><NotificationBell collapsed={collapsed} /></div>
 
-      {/* User profile dropdown */}
       <div className="px-3 pb-2 border-t border-sidebar-border pt-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -442,14 +258,12 @@ const AppSidebar = () => {
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary flex-shrink-0">
-                  {initials}
-                </div>
+                <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center text-xs font-bold text-sidebar-accent-foreground flex-shrink-0">{initials}</div>
               )}
               {!collapsed && (
                 <>
                   <div className="flex-1 text-left min-w-0 animate-fade-in">
-                    <p className="text-sm font-medium truncate">{profile?.full_name || "Usuário"}</p>
+                    <p className="text-sm font-medium truncate" title={profile?.full_name || undefined}>{displayName}</p>
                     <p className="text-[10px] text-sidebar-foreground/60 truncate">{roleName}</p>
                   </div>
                   <ChevronUp className="w-4 h-4 flex-shrink-0 opacity-60" />
@@ -463,34 +277,26 @@ const AppSidebar = () => {
               <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
-              <User className="w-4 h-4 mr-2" />
-              Meu Perfil
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/settings")}>
-              <Settings className="w-4 h-4 mr-2" />
-              Configurações
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={toggleTheme}>
+            <DropdownMenuItem onClick={() => navigate("/settings/profile")}><User className="w-4 h-4 mr-2" />Meu Perfil</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate("/settings")}><Settings className="w-4 h-4 mr-2" />Configurações</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme(isDark ? "light" : "dark")}>
               {isDark ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
               {isDark ? "Modo Claro" : "Modo Escuro"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive">
-              <LogOut className="w-4 h-4 mr-2" />
-              Sair
-            </DropdownMenuItem>
+            <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive"><LogOut className="w-4 h-4 mr-2" />Sair</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {/* Collapse toggle */}
       <div className="px-3 pb-4">
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="flex items-center justify-center w-full py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary transition-colors"
+          title={collapsed ? "Expandir menu" : "Recolher menu"}
+          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+          className="flex items-center justify-center gap-2 w-full py-2 rounded-lg text-xs text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-primary transition-colors"
         >
-          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          {collapsed ? <ChevronRight className="w-4 h-4" /> : <><ChevronLeft className="w-4 h-4" /><span>Recolher menu</span></>}
         </button>
       </div>
     </aside>

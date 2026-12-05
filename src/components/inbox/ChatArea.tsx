@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from "react";
-import { Send, Paperclip, Smile, MoreVertical, Phone, Video, FileText, Download, X, Pencil, Trash2, Check, Mic, Square, Zap, Reply, CornerDownRight, Flame, Thermometer, Snowflake, TrendingUp, Loader2, ArrowLeft, UserCircle, ArrowRightLeft, Building2, ChevronDown, BriefcaseBusiness, BookmarkPlus, BookmarkCheck } from "lucide-react";
-import chatBg from "@/assets/chat-bg.jpg";
+import { Send, Paperclip, Smile, FileText, Download, X, Pencil, Trash2, Check, Mic, Square, Zap, Reply, CornerDownRight, Loader2, ArrowLeft, UserCircle, ArrowRightLeft, Building2, ChevronDown, BriefcaseBusiness, BookmarkPlus, BookmarkCheck, PanelRightOpen, PanelRightClose, PauseCircle, PlayCircle } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { getDepartmentIcon } from "@/lib/departmentIcon";
 
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ConversationWithContact, useMessages, useSendMessage, MessageRow } from "@/hooks/useConversations";
@@ -22,9 +20,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import ChannelBadge from "@/components/shared/ChannelBadge";
 import { maskPhone } from "@/lib/maskPhone";
+import { isStandbyMessage } from "@/lib/conversationWait";
+import { webmOpusToOgg } from "@/lib/webmToOgg";
+import { agentSignature, stripAgentSignature } from "@/lib/agentSignature";
 import { getMediaType, validateMediaSize } from "@/lib/chatMedia";
 
 import { toast } from "sonner";
+
+
+// Strip decorative emojis from bot/system texts (keycaps become "1.")
+function cleanBotText(text: string | null | undefined): string {
+  if (!text) return text || "";
+  return text
+    .replace(/([0-9])\uFE0F?\u20E3/g, "$1.")
+    .replace(/\u{1F51F}/gu, "10.")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}\u{200D}]/gu, "")
+    .replace(/\.\s*\./g, ".")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
 
 interface QuickReplyItem {
   id: string;
@@ -33,53 +47,111 @@ interface QuickReplyItem {
   shortcut: string | null;
 }
 
-const MediaContent = ({ msg }: { msg: any }) => {
+const TEXT_COLLAPSE_CHARS = 200;
+
+const CollapsibleText = ({ text }: { text: string | null | undefined }) => {
+  const [open, setOpen] = useState(false);
+  const value = text || "";
+  const lineCount = (value.match(/\n/g) || []).length + 1;
+  const isLong = value.length > TEXT_COLLAPSE_CHARS || lineCount > 4;
+
+  if (!isLong) return <p className="whitespace-pre-wrap break-words">{value}</p>;
+
+  return (
+    <div>
+      <p className={`whitespace-pre-wrap break-words ${open ? "" : "line-clamp-3"}`}>{value}</p>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="mt-0.5 text-[10px] font-semibold text-foreground/80 hover:text-foreground hover:underline"
+      >
+        {open ? "Ver menos" : "Ver mais"}
+      </button>
+    </div>
+  );
+};
+
+const MediaContent = ({
+  msg,
+  expanded,
+  onToggle,
+}: {
+  msg: any;
+  expanded?: boolean;
+  onToggle?: () => void;
+}) => {
   const { message_type, content } = msg;
-  const [media_url, setMediaUrl] = useState<string | null>(msg.media_url);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(msg.media_url);
+
   useEffect(() => {
     let active = true;
     setMediaUrl(msg.media_url);
-    const prefix = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/whatsapp-media/`;
-    const path = msg.metadata?.media_path || (msg.media_url?.startsWith(prefix) ? decodeURIComponent(msg.media_url.slice(prefix.length)) : null);
+    const publicPrefix = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/whatsapp-media/`;
+    const path = msg.metadata?.media_path || (msg.media_url?.startsWith(publicPrefix)
+      ? decodeURIComponent(msg.media_url.slice(publicPrefix.length))
+      : null);
     if (path) {
-      supabase.storage.from('whatsapp-media').createSignedUrl(path, 3600).then(({ data }) => {
-        if (active && data?.signedUrl) setMediaUrl(data.signedUrl);
+      supabase.storage.from("whatsapp-media").createSignedUrl(path, 3600).then(({ data, error }) => {
+        if (!error && active && data?.signedUrl) setMediaUrl(data.signedUrl);
       });
     }
     return () => { active = false; };
   }, [msg.media_url, msg.metadata?.media_path]);
 
-  if (!media_url) return <p>{content}</p>;
+  if (!mediaUrl) return <CollapsibleText text={content} />;
 
   switch (message_type) {
     case "image":
       return (
-        <div>
+        <div className="space-y-1">
           <img
-            src={media_url}
-            alt="Imagem"
-            className="max-w-full rounded-lg cursor-pointer"
-            onClick={() => window.open(media_url, "_blank")}
+            src={mediaUrl}
+            alt="Imagem enviada na conversa"
+            onClick={onToggle}
+            className={`rounded-lg transition-all duration-200 ${
+              expanded
+                ? "max-h-[62vh] w-auto max-w-full object-contain cursor-zoom-out"
+                : "max-h-24 max-w-[170px] object-contain cursor-zoom-in"
+            }`}
           />
-          {content && <p className="mt-1">{content}</p>}
+          <button
+            type="button"
+            onClick={onToggle}
+            className="block text-[10px] font-semibold text-foreground/80 hover:text-foreground hover:underline"
+          >
+            {expanded ? "Reduzir" : "Ampliar imagem"}
+          </button>
+          {content && <CollapsibleText text={content} />}
         </div>
       );
     case "video":
       return (
-        <div>
-          <video controls className="max-w-full rounded-lg">
-            <source src={media_url} />
+        <div className="space-y-1">
+          <video
+            controls
+            className={`rounded-lg transition-all duration-200 ${
+              expanded
+                ? "max-h-[62vh] w-auto max-w-full object-contain"
+                : "max-h-24 max-w-[180px] object-contain"
+            }`}
+          >
+            <source src={mediaUrl} />
           </video>
-          {content && <p className="mt-1">{content}</p>}
+          <button
+            type="button"
+            onClick={onToggle}
+            className="block text-[10px] font-semibold text-foreground/80 hover:text-foreground hover:underline"
+          >
+            {expanded ? "Reduzir" : "Ampliar vídeo"}
+          </button>
+          {content && <CollapsibleText text={content} />}
         </div>
       );
     case "audio": {
-      const transcript = (msg.metadata as any)?.audio_transcript;
+      const transcript = msg.metadata?.audio_transcript;
       return (
         <div>
-          <audio controls className="w-full min-w-[200px]">
-            <source src={media_url} />
-          </audio>
+          <audio controls className="w-full min-w-[200px]" src={mediaUrl} />
           {transcript && (
             <div className="mt-1.5 px-2 py-1.5 bg-background/50 rounded-md border border-border/50">
               <p className="text-[10px] font-semibold text-muted-foreground mb-0.5 flex items-center gap-1">
@@ -88,35 +160,29 @@ const MediaContent = ({ msg }: { msg: any }) => {
               <p className="text-xs text-foreground leading-relaxed">{transcript}</p>
             </div>
           )}
-          {!transcript && content && <p className="mt-1 text-xs italic text-muted-foreground">{content}</p>}
+          {!transcript && content && <p className="mt-1 text-xs italic text-muted-foreground whitespace-pre-wrap break-words">{content}</p>}
         </div>
       );
     }
     case "document":
       return (
         <a
-          href={media_url}
+          href={mediaUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 p-2 rounded-lg bg-background/50 hover:bg-background/80 transition-colors"
         >
           <FileText className="w-8 h-8 text-muted-foreground flex-shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{content || "Documento"}</p>
+            <p className="text-sm font-medium truncate">{msg.metadata?.file_name || content || "Documento"}</p>
           </div>
           <Download className="w-4 h-4 text-muted-foreground flex-shrink-0" />
         </a>
       );
     case "sticker":
-      return (
-        <img
-          src={media_url}
-          alt="Sticker"
-          className="w-32 h-32 object-contain"
-        />
-      );
+      return <img src={mediaUrl} alt="Figurinha" className="w-32 h-32 object-contain" />;
     default:
-      return <p>{content}</p>;
+      return <CollapsibleText text={content} />;
   }
 };
 
@@ -125,15 +191,19 @@ interface ChatAreaProps {
   isMobile?: boolean;
   onBack?: () => void;
   onShowContact?: () => void;
+  /** Desktop: painel de contato à direita aberto? (botão no cabeçalho alterna) */
+  contactPanelOpen?: boolean;
   onConversationPatch?: (patch: Partial<ConversationWithContact> & { id: string }) => void;
 }
 
-const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversationPatch }: ChatAreaProps) => {
+const ChatArea = ({ conversation, isMobile, onBack, onShowContact, contactPanelOpen, onConversationPatch }: ChatAreaProps) => {
   const { user, profile, isManager, isAdmin } = useAuth();
   const { analysis, analyzing, suggestions, markSuggestionUsed } = useAIAnalysis(conversation?.id || null);
   const [message, setMessage] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [expandedMediaId, setExpandedMediaId] = useState<string | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [deleteMsgId, setDeleteMsgId] = useState<string | null>(null);
   const [deletingMsg, setDeletingMsg] = useState(false);
@@ -181,6 +251,11 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
   useEffect(() => {
     setContactOwnerId(((conversation?.contacts as any)?.assigned_agent_id) ?? null);
   }, [conversation?.id, (conversation?.contacts as any)?.assigned_agent_id]);
+
+  // Fecha mídia/texto expandido ao trocar de conversa
+  useEffect(() => {
+    setExpandedMediaId(null);
+  }, [conversation?.id]);
 
   useEffect(() => {
     if (!contactOwnerId) { setContactOwnerName(null); return; }
@@ -378,6 +453,59 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
   const hasAssignedAgent = !!conversation?.assigned_agent_id;
   // Envio só permitido se o usuário estiver atribuído à conversa (vale inclusive para admin/manager)
   const canSend = isAssignedToMe;
+
+  // Stand-by: a última mensagem (fora avisos automáticos) é a marcação de stand-by.
+  // Sai sozinho quando o cliente ou a equipe mandam mensagem nova.
+  const inStandby = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i] as MessageRow;
+      if (m.conversation_id !== conversation?.id) continue;
+      if (m.metadata?.auto_reply) continue;
+      return isStandbyMessage(m);
+    }
+    return false;
+  }, [messages, conversation?.id]);
+  const [togglingStandby, setTogglingStandby] = useState(false);
+  const canStandby = isAssignedToMe || isAdmin || isManager;
+
+  const toggleStandby = async () => {
+    if (!conversation || !user || togglingStandby) return;
+    const turningOn = !inStandby;
+    const who = profile?.full_name?.split(/\s+[-–|]\s+/)[0] || "atendente";
+    const content = turningOn
+      ? `Cliente colocado em stand-by por ${who}. O tempo de espera fica pausado até o cliente escrever de novo.`
+      : `Stand-by encerrado por ${who}.`;
+    setTogglingStandby(true);
+    const { data, error } = await supabase
+      .from("messages")
+      .insert({
+        conversation_id: conversation.id,
+        sender_type: "system",
+        sender_id: user.id,
+        content,
+        message_type: "text",
+        metadata: { standby: turningOn },
+      })
+      .select("id, conversation_id, sender_type, sender_id, content, message_type, media_url, metadata, is_read, created_at")
+      .single();
+    setTogglingStandby(false);
+    if (error) {
+      toast.error("Não foi possível alterar o stand-by");
+      return;
+    }
+    if (data) appendOptimisticMessage(data as MessageRow);
+    onConversationPatch?.({
+      id: conversation.id,
+      last_message: {
+        content,
+        message_type: "text",
+        sender_type: "system",
+        created_at: (data as MessageRow | null)?.created_at || new Date().toISOString(),
+        metadata: { standby: turningOn },
+      },
+    });
+    toast.success(turningOn ? "Cliente em stand-by: o tempo de espera está pausado" : "Stand-by encerrado");
+  };
 
   // 24h window check (WhatsApp): last inbound message from contact must be < 24h
   const lastContactMsgAt = useMemo(() => {
@@ -609,7 +737,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
         .map(r => ({
           user_id: r.user_id,
           type: "deletion_alert",
-          title: type === "message" ? "🗑️ Mensagem excluída" : "🗑️ Atendimento excluído",
+          title: type === "message" ? "Mensagem excluída" : "Atendimento excluído",
           body: type === "message"
             ? `${agentName} excluiu uma mensagem na conversa com "${contactName}". Conteúdo: "${preview}"`
             : `${agentName} excluiu o atendimento completo com "${contactName}".`,
@@ -711,17 +839,42 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
   const startRecording = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+      // Mensagem de voz do WhatsApp é OGG/Opus. O Firefox grava direto nesse formato;
+      // o Chrome/Edge gravam WebM/Opus, que convertemos para OGG antes de enviar.
+      // (O MP4 do Chrome sai fragmentado e o WhatsApp descarta.)
+      const format = [
+        { mime: "audio/ogg;codecs=opus", convert: false },
+        { mime: "audio/webm;codecs=opus", convert: true },
+      ].find((f) => MediaRecorder.isTypeSupported(f.mime));
+      if (!format) {
+        stream.getTracks().forEach((t) => t.stop());
+        toast.error("Este navegador não grava áudio num formato aceito pelo WhatsApp. Use o Chrome ou o Edge atualizados.");
+        return;
+      }
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: format.mime });
       audioChunksRef.current = [];
       mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) audioChunksRef.current.push(e.data);
       };
       mediaRecorder.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
-        const file = new File([blob], `audio_${Date.now()}.webm`, { type: "audio/webm" });
+        const recorded = new Blob(audioChunksRef.current, { type: format.mime });
+        audioChunksRef.current = [];
+        if (recorded.size === 0) return; // gravação cancelada
+        let blob: Blob;
+        try {
+          blob = format.convert ? await webmOpusToOgg(recorded) : recorded;
+        } catch {
+          toast.error("Não foi possível preparar o áudio");
+          return;
+        }
+        const file = new File([blob], `audio_${Date.now()}.ogg`, { type: "audio/ogg" });
         if (conversation) {
-          await sendFile(conversation.id, file);
+          const { error } = await sendFile(conversation.id, file);
+          if (error) {
+            setSelectedFile(file);
+            toast.error("Não foi possível enviar o áudio. O arquivo foi mantido para tentar novamente.");
+          }
         }
         setRecordingTime(0);
       };
@@ -812,7 +965,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
     const notifications = adminRoles.map(r => ({
       user_id: r.user_id,
       type: `${type}_request_alert`,
-      title: `⚠️ Solicitação de ${label}`,
+      title: `Solicitação de ${label}`,
       body: `O agente ${agentName} solicitou o ${label} do contato "${contactName}" durante o atendimento.`,
       reference_id: conversation.id,
     }));
@@ -867,7 +1020,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
     const activeReply = replyingTo;
     const metadata: Record<string, any> = activeReply ? {
       reply_to_id: activeReply.id,
-      reply_to_content: (activeReply.content || "").slice(0, 200),
+      reply_to_content: (stripAgentSignature(activeReply.content) || "").slice(0, 200),
       reply_to_sender_type: activeReply.sender_type,
       reply_to_sender_name: activeReply.sender_type === "agent" && activeReply.sender_id
         ? agentProfiles[activeReply.sender_id]?.full_name || "Agente"
@@ -876,6 +1029,9 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
 
     const draftText = overrideText ?? message;
     const trimmedText = draftText.trim();
+    // O cliente recebe o nome do atendente no topo: "*Josevan Duarte - Tecnologia:*"
+    const signature = agentSignature(profile?.full_name, conversation.departments?.name);
+    const withSignature = (text: string) => (signature ? (text ? `${signature}\n\n${text}` : signature) : text);
 
     if (selectedFile) {
       const fileToSend = selectedFile;
@@ -907,12 +1063,18 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       setMessage("");
       setReplyingTo(null);
 
-      const { data, error } = await sendFile(conversation.id, fileToSend, trimmedText || undefined, metadata);
+      // Áudio não aceita legenda no WhatsApp
+      // (documento sem texto leva o nome do arquivo, que é o que o balão mostra)
+      const caption = optimisticType === "audio"
+        ? trimmedText
+        : withSignature(trimmedText || (optimisticType === "document" ? fileToSend.name : ""));
+      const { data, error } = await sendFile(conversation.id, fileToSend, caption || undefined, metadata);
       if (error || !data?.message) {
         if (optimisticMessage) removeMessage(optimisticMessage.id);
         setSelectedFile(fileToSend);
         setMessage(draftText);
-        if (getMediaType(fileToSend).kind === 'image') setFilePreview(URL.createObjectURL(fileToSend));
+        if (getMediaType(fileToSend).kind === "image") setFilePreview(URL.createObjectURL(fileToSend));
+        if (activeReply) setReplyingTo(activeReply);
         toast.error(error?.message || "Erro ao enviar arquivo");
         await refetch();
         return;
@@ -922,7 +1084,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
         replaceMessage(optimisticMessage.id, data.message as MessageRow);
       }
       pushConversationPreview({
-        content: (data.message?.content as string) || optimisticContent,
+        content: stripAgentSignature(data.message?.content as string) || optimisticContent,
         messageType: (data.message?.message_type as string) || optimisticType,
         createdAt: (data.message?.created_at as string) || optimisticMessage?.created_at || new Date().toISOString(),
       });
@@ -948,7 +1110,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       });
     }
 
-    const { data, error } = await sendMessage(conversation.id, trimmedText, metadata);
+    const { data, error } = await sendMessage(conversation.id, withSignature(trimmedText), metadata);
     if (error || !data?.message) {
       if (optimisticMessage) removeMessage(optimisticMessage.id);
       setMessage(draftText);
@@ -962,7 +1124,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       replaceMessage(optimisticMessage.id, data.message as MessageRow);
     }
     pushConversationPreview({
-      content: (data.message?.content as string) || trimmedText,
+      content: stripAgentSignature(data.message?.content as string) || trimmedText,
       messageType: (data.message?.message_type as string) || "text",
       createdAt: (data.message?.created_at as string) || optimisticMessage?.created_at || new Date().toISOString(),
     });
@@ -973,14 +1135,14 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
     if (!file) return;
     try {
       const { kind } = getMediaType(file);
-      validateMediaSize(kind === 'image' ? 'document' : kind, file.size);
+      validateMediaSize(kind === "image" ? "document" : kind, file.size);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Arquivo inválido');
+      toast.error(error instanceof Error ? error.message : "Arquivo inválido");
       e.target.value = "";
       return;
     }
     setSelectedFile(file);
-    if (file.type.startsWith("image/")) {
+    if (getMediaType(file).kind === "image") {
       const url = URL.createObjectURL(file);
       setFilePreview(url);
     } else {
@@ -1023,11 +1185,8 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
 
   if (!conversation) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-secondary/30">
+      <div className={`flex-1 flex items-center justify-center bg-card ${isMobile ? "" : "rounded-xl border border-border"}`}>
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-            <Send className="w-7 h-7 text-primary" />
-          </div>
           <h3 className="font-semibold text-foreground mb-1">Selecione uma conversa</h3>
           <p className="text-sm text-muted-foreground">Escolha uma conversa para começar a atender</p>
         </div>
@@ -1091,55 +1250,57 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
     .slice(0, 2);
 
   return (
-    <div className={`flex-1 flex flex-col bg-background min-w-0 ${isMobile ? 'h-full overflow-hidden' : 'overflow-hidden'}`}>
+    <div className={`flex-1 flex flex-col bg-card min-w-0 ${isMobile ? 'h-full overflow-hidden' : 'overflow-hidden rounded-xl border border-border'}`}>
       {/* Chat Header */}
-      <div className={`${isMobile ? "h-14 sticky top-0 z-20" : "h-16"} border-b border-border flex items-center justify-between px-3 md:px-5 bg-card flex-shrink-0`}>
-        <div className="flex items-center gap-2 md:gap-3">
+      <div className={`${isMobile ? "min-h-14 py-2 sticky top-0 z-20" : "min-h-[60px] py-2.5"} border-b border-border flex items-center justify-between gap-3 px-3 md:px-3.5 bg-card flex-shrink-0`}>
+        <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
           {isMobile && onBack && (
             <button onClick={onBack} className="p-1.5 -ml-1 rounded-lg hover:bg-secondary text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
           )}
           <div className="relative">
-            <Avatar className="w-9 h-9">
+            <Avatar className="w-10 h-10">
               <AvatarImage src={conversation.contacts.avatar_url || undefined} alt={conversation.contacts.name} />
-              <AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
+              <AvatarFallback className="text-sm font-semibold bg-primary text-primary-foreground">{initials}</AvatarFallback>
             </Avatar>
-            <div className="absolute -bottom-0.5 -right-0.5">
-              <ChannelBadge channel={conversation.channel as any} />
-            </div>
+            {conversation.channel === "whatsapp" ? (
+              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-channel-whatsapp ring-2 ring-card" title="WhatsApp" />
+            ) : (
+              <div className="absolute -bottom-0.5 -right-0.5">
+                <ChannelBadge channel={conversation.channel as any} />
+              </div>
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex items-baseline gap-2 flex-wrap">
-              <h3 className="font-semibold text-sm text-foreground truncate">{conversation.contacts.name}</h3>
+              <h3 className="font-semibold text-[15px] leading-tight text-foreground truncate">{conversation.contacts.name}</h3>
               {(conversation.contacts as any).chatbot_name &&
-                (conversation.contacts as any).chatbot_name !== conversation.contacts.name && (
+                 (conversation.contacts as any).chatbot_name !== conversation.contacts.name && (
                 <span className="text-xs text-muted-foreground truncate">
-                  · Nome do Cliente: <span className="text-foreground font-medium">{(conversation.contacts as any).chatbot_name}</span>
+                  ({(conversation.contacts as any).chatbot_name})
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+            <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground flex-wrap">
               <span className="truncate">{conversation.contacts.phone}</span>
-              <span className="opacity-50">·</span>
               <Popover open={deptPopoverOpen} onOpenChange={setDeptPopoverOpen}>
                 <PopoverTrigger asChild>
                   <button
                     title="Clique para trocar de departamento"
-                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium border transition-all hover:shadow-sm ${
+                    className={`group inline-flex items-center gap-1 px-2 py-px rounded-full text-xs font-medium border transition-colors ${
                       conversation.departments?.name
-                        ? 'text-primary border-primary/30 bg-primary/5 hover:bg-primary/10'
+                        ? 'text-accent-foreground border-primary/20 bg-accent hover:bg-primary/10 '
                         : 'italic text-muted-foreground border-dashed border-muted-foreground/40 hover:bg-secondary'
                     }`}
                   >
-                    {(() => { const Ic = getDepartmentIcon(conversation.departments?.name); return <Ic className="w-3.5 h-3.5" />; })()}
                     <span className="truncate max-w-[140px]">
                       {conversation.departments?.name || 'Atribuir departamento'}
                     </span>
                     {transferringDept ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3 h-3 animate-spin" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5 opacity-70 group-hover:opacity-100 transition-transform group-data-[state=open]:rotate-180" />
+                      <ChevronDown className="w-3 h-3 opacity-70 group-hover:opacity-100 transition-transform group-data-[state=open]:rotate-180" />
                     )}
                   </button>
                 </PopoverTrigger>
@@ -1165,7 +1326,6 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                           }`}
                         >
                           <span className="flex items-center gap-2 truncate">
-                            {(() => { const Ic = getDepartmentIcon(d.name); return <Ic className="w-4 h-4 flex-shrink-0" />; })()}
                             <span className="truncate font-medium">{d.name}</span>
                           </span>
                           {isCurrent ? (
@@ -1184,16 +1344,16 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {conversation.departments?.name === "Comercial" && conversation.contacts.phone && (
             <a
               href={`https://web.whatsapp.com/send?phone=${conversation.contacts.phone.replace(/\D/g, "")}`}
               target="_blank"
               rel="noopener noreferrer"
               title="Abrir no WhatsApp Web"
-              className="p-2 rounded-lg hover:bg-secondary text-channel-whatsapp transition-colors"
+              className="w-[34px] h-[34px] grid place-items-center rounded-lg border border-border hover:bg-secondary text-channel-whatsapp transition-colors"
             >
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
                 <path d="M20.52 3.48A11.94 11.94 0 0 0 12.06 0C5.5 0 .17 5.33.17 11.89c0 2.1.55 4.14 1.6 5.94L0 24l6.34-1.66a11.86 11.86 0 0 0 5.72 1.46h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.17-3.44-8.43zM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.76.98 1-3.67-.24-.38a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.46-4.44 9.91-9.87 9.91zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.5 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
               </svg>
             </a>
@@ -1207,12 +1367,12 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
               <button
                 disabled={claimingPortfolio}
                 title="Gerenciar carteira"
-                className={`hidden md:inline-flex flex-shrink-0 whitespace-nowrap max-w-[220px] items-center gap-1.5 px-2.5 py-1.5 mr-1 rounded-full text-xs font-medium border transition-colors disabled:opacity-60 ${
+                className={`hidden md:inline-flex items-center gap-1.5 h-[34px] px-3 max-w-[170px] 2xl:max-w-[260px] rounded-full text-xs font-medium border transition-colors disabled:opacity-60 ${
                   contactOwnerId === null
-                    ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+                    ? "border-primary/25 bg-accent text-accent-foreground hover:bg-primary/10 "
                     : contactOwnerId === user?.id
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
-                    : "border-border bg-secondary text-muted-foreground hover:bg-secondary/70"
+                    ? "border-success/30 bg-success/10 text-success hover:bg-success/20"
+                    : "border-border bg-card text-muted-foreground hover:bg-secondary"
                 }`}
               >
                 {claimingPortfolio ? (
@@ -1257,7 +1417,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                     onClick={openPortfolioTransfer}
                     className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-secondary text-left"
                   >
-                    <ArrowRightLeft className="w-4 h-4 text-blue-500" />
+                    <ArrowRightLeft className="w-4 h-4 text-primary" />
                     <span>Transferir de carteira</span>
                   </button>
                   <button
@@ -1341,15 +1501,53 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
               <UserCircle className="w-5 h-5" />
             </button>
           )}
+          {canStandby && (
+            <button
+              type="button"
+              onClick={toggleStandby}
+              disabled={togglingStandby}
+              title={inStandby ? "Tirar do stand-by" : "Colocar em stand-by (pausa o tempo de espera)"}
+              aria-pressed={inStandby}
+              className={`inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-lg border text-xs font-medium transition-colors disabled:opacity-60 ${
+                inStandby
+                  ? "bg-warning/10 border-warning/30 text-warning hover:bg-warning/20"
+                  : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              {togglingStandby ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : inStandby ? (
+                <PlayCircle className="w-4 h-4" />
+              ) : (
+                <PauseCircle className="w-4 h-4" />
+              )}
+              <span className={isMobile ? "sr-only" : "hidden xl:inline"}>{inStandby ? "Em stand-by" : "Stand-by"}</span>
+            </button>
+          )}
+          {!isMobile && onShowContact && (
+            <button
+              type="button"
+              onClick={onShowContact}
+              title={contactPanelOpen ? "Esconder dados do contato" : "Mostrar dados do contato"}
+              aria-label={contactPanelOpen ? "Esconder dados do contato" : "Mostrar dados do contato"}
+              aria-pressed={contactPanelOpen}
+              className={`w-[34px] h-[34px] grid place-items-center rounded-lg border transition-colors ${
+                contactPanelOpen
+                  ? "bg-accent text-accent-foreground border-transparent"
+                  : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              {contactPanelOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Real-time Negotiation Indicator */}
       {conversation && !isMobile && (
-        <div className="px-5 py-2 border-b border-border bg-card flex items-center gap-3">
-          <TrendingUp className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+        <div className="px-3.5 py-[7px] border-b border-border bg-card flex items-center gap-3">
           <div className="flex-1 flex items-center gap-3">
-            <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Negociação:</span>
+            <span className="text-xs font-semibold text-foreground whitespace-nowrap">Negociação:</span>
             {analyzing ? (
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -1361,9 +1559,9 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                   <div
                     className={`h-full rounded-full transition-all duration-700 ease-out ${
                       analysis.lead_score === 'quente'
-                        ? 'bg-green-500 w-full'
+                        ? 'bg-success w-full'
                         : analysis.lead_score === 'morno'
-                        ? 'bg-orange-400 w-2/3'
+                        ? 'bg-warning w-2/3'
                         : 'bg-muted-foreground/40 w-1/4'
                     }`}
                   />
@@ -1371,33 +1569,22 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 <span
                   className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                     analysis.lead_score === 'quente'
-                      ? 'bg-green-500/15 text-green-600'
+                      ? 'bg-success/15 text-success'
                       : analysis.lead_score === 'morno'
-                      ? 'bg-orange-500/15 text-orange-600'
+                      ? 'bg-warning/15 text-warning'
                       : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  {analysis.lead_score === 'quente' ? (
-                    <><Flame className="w-3 h-3" /> Alta chance</>
-                  ) : analysis.lead_score === 'morno' ? (
-                    <><Thermometer className="w-3 h-3" /> Moderada</>
-                  ) : (
-                    <><Snowflake className="w-3 h-3" /> Baixa</>
-                  )}
+                  {analysis.lead_score === 'quente' ? 'Alta chance' : analysis.lead_score === 'morno' ? 'Moderada' : 'Baixa'}
                 </span>
                 {analysis.sentiment && (
-                  <span className="text-[11px] text-muted-foreground">
-                    • Humor: {
-                      analysis.sentiment === 'positivo' ? '😊' :
-                      analysis.sentiment === 'satisfeito' ? '😄' :
-                      analysis.sentiment === 'neutro' ? '😐' :
-                      analysis.sentiment === 'negativo' ? '😟' : '😡'
-                    }
+                  <span className="text-[11px] text-muted-foreground capitalize">
+                    · Humor: {analysis.sentiment}
                   </span>
                 )}
               </>
             ) : (
-              <span className="text-[11px] text-muted-foreground italic">Aguardando mensagens para análise...</span>
+              <span className="text-xs text-muted-foreground">aguardando mensagens para análise</span>
             )}
           </div>
         </div>
@@ -1405,11 +1592,11 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
 
       {/* Claim banner: unassigned OR assigned to someone else (same dept via RLS) */}
       {!isAssignedToMe && (
-        <div className="px-5 py-3 bg-yellow-500/10 border-b border-yellow-500/20 flex items-center justify-between">
-          <p className="text-sm text-yellow-700 dark:text-yellow-400">
+        <div className="px-3.5 py-2 bg-accent/50 border-b border-border flex items-center justify-between gap-3">
+          <p className="text-[13px] text-muted-foreground truncate">
             {hasAssignedAgent
-              ? `Este atendimento está com ${conversation.assigned_profile?.full_name || "outro agente"}. Você pode assumi-lo.`
-              : "Este atendimento ainda não foi assumido por nenhum agente."}
+              ? `Atendimento com ${conversation.assigned_profile?.full_name || "outro agente"} — você pode assumi-lo.`
+              : "Atendimento ainda não assumido por nenhum agente."}
           </p>
           <button
             onClick={async () => {
@@ -1432,7 +1619,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 toast.success("Atendimento assumido com sucesso!");
               }
             }}
-            className="ml-3 px-4 py-1.5 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="ml-3 px-3 py-1.5 bg-primary text-primary-foreground text-[13px] font-semibold rounded-lg hover:bg-primary/90 transition-colors whitespace-nowrap"
           >
             {hasAssignedAgent ? "Pegar atendimento" : "Assumir atendimento"}
           </button>
@@ -1443,8 +1630,8 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       <div
         ref={scrollContainerRef}
         onScroll={handleMessagesScroll}
-        className={`flex-1 overflow-y-auto ${isMobile ? 'p-3' : 'p-5'} space-y-3 scrollbar-thin`}
-        style={{ backgroundImage: `url(${chatBg})`, backgroundRepeat: 'repeat', backgroundSize: '400px' }}
+        className={`flex-1 overflow-y-auto ${isMobile ? 'p-3' : 'px-[18px] py-3.5'} space-y-1.5 scrollbar-thin`}
+        style={{ backgroundColor: "hsl(var(--chat-bg))" }}
       >
         {loading ? (
           <div className="text-center text-sm text-muted-foreground py-8">Carregando mensagens...</div>
@@ -1455,7 +1642,6 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
             const isOwnAgent = msg.sender_type === "agent" && msg.sender_id === user?.id;
             const isEditing = editingMsgId === msg.id;
             const agentProfile = msg.sender_type === "agent" && msg.sender_id ? agentProfiles[msg.sender_id] : null;
-            const agentInitials = agentProfile?.full_name?.split(" ").map(n => n[0]).join("").slice(0, 2) || "";
             const replyInfo = getReplyInfo(msg);
 
             // Conversation boundary separator
@@ -1501,7 +1687,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 )}
                 {showDateSeparator && (
                   <div className="flex items-center justify-center py-2">
-                    <span className="px-3 py-1 text-[11px] font-medium text-muted-foreground bg-card border border-border rounded-lg shadow-sm">
+                    <span className="px-2.5 py-0.5 text-xs text-muted-foreground bg-card border border-border rounded-full">
                       {formatDateLabel(msgDate)}
                     </span>
                   </div>
@@ -1512,12 +1698,6 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 className={`group flex items-end gap-2 transition-all duration-300 rounded-xl ${msg.sender_type === "agent" ? "justify-end" : "justify-start"}`}
               >
                 {/* Contact avatar */}
-                {msg.sender_type === "contact" && (
-                  <Avatar className="w-7 h-7 flex-shrink-0 mb-1">
-                    <AvatarImage src={conversation.contacts.avatar_url || undefined} alt={conversation.contacts.name} />
-                    <AvatarFallback className="text-[10px] font-semibold">{initials}</AvatarFallback>
-                  </Avatar>
-                )}
 
                 {/* Action buttons - before bubble for agent messages */}
                 {msg.sender_type === "agent" && !isEditing && (
@@ -1532,7 +1712,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                     {isOwnAgent && (
                       <>
                         <button
-                          onClick={() => { setEditingMsgId(msg.id); setEditText(msg.content || ""); setMenuMsgId(null); }}
+                          onClick={() => { setEditingMsgId(msg.id); setEditText(stripAgentSignature(msg.content) || ""); setMenuMsgId(null); }}
                           className="p-1 rounded hover:bg-secondary text-muted-foreground"
                           title="Editar"
                         >
@@ -1551,12 +1731,18 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 )}
 
                 <div
-                  className={`${isMobile ? "max-w-[85%]" : "max-w-[70%]"} px-4 py-2.5 rounded-2xl text-sm shadow-sm ${
+                  className={`${
+                    isMobile
+                      ? "max-w-[85%]"
+                      : expandedMediaId === msg.id
+                        ? "max-w-[88%]"
+                        : "max-w-[62%]"
+                  } px-3 py-[7px] rounded-[14px] text-sm leading-snug ${
                     msg.sender_type === "agent"
-                      ? "bg-[#DCF8C6] text-gray-900 rounded-br-md"
+                      ? "bg-bubble-out text-foreground border border-primary/20 rounded-br-[4px]"
                       : msg.sender_type === "system"
-                      ? "bg-muted text-muted-foreground rounded-md text-center text-xs italic"
-                      : "bg-white text-gray-900 border border-border rounded-bl-md"
+                      ? "bg-secondary/70 text-muted-foreground rounded-lg text-center text-xs"
+                      : "bg-card text-foreground border border-border rounded-bl-[4px]"
                   }`}
                 >
                   {/* Quoted reply */}
@@ -1565,27 +1751,23 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                       onClick={() => scrollToMessage(replyInfo.id)}
                       className={`w-full text-left mb-2 p-2 rounded-lg border-l-2 text-xs ${
                         msg.sender_type === "agent"
-                          ? "bg-black/5 border-green-700/40"
+                          ? "bg-muted/50 border-primary/40"
                           : "bg-muted/50 border-primary/40"
                       }`}
                     >
-                      <p className={`font-semibold text-[10px] ${
-                        msg.sender_type === "agent" ? "text-green-800" : "text-primary"
-                      }`}>
+                      <p className="font-semibold text-[10px] text-foreground/80">
                         {replyInfo.senderName}
                       </p>
-                      <p className={`truncate ${
-                        msg.sender_type === "agent" ? "text-gray-700" : "text-muted-foreground"
-                      }`}>
-                        {replyInfo.content || "📎 Mídia"}
+                      <p className="truncate text-foreground/80">
+                        {replyInfo.content || "Mídia"}
                       </p>
                     </button>
                   )}
 
                   {/* Agent name */}
                   {msg.sender_type === "agent" && agentProfile && (
-                    <p className="text-xs font-bold mb-1 text-green-800">
-                      {agentProfile.full_name}:
+                    <p className="text-[11px] font-semibold mb-0.5 text-primary ">
+                      {agentProfile.full_name}
                     </p>
                   )}
                   {isEditing ? (
@@ -1594,24 +1776,32 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                         value={editText}
                         onChange={(e) => setEditText(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter") handleEditSave(); if (e.key === "Escape") { setEditingMsgId(null); setEditText(""); } }}
-                        className="bg-black/5 text-gray-900 rounded px-2 py-1 text-sm flex-1 outline-none"
+                        className="bg-muted/50 text-foreground rounded px-2 py-1 text-sm flex-1 outline-none"
                         autoFocus
                       />
-                      <button onClick={handleEditSave} className="p-1 hover:bg-black/10 rounded">
+                      <button onClick={handleEditSave} className="p-1 hover:bg-muted rounded">
                         <Check className="w-4 h-4" />
                       </button>
-                      <button onClick={() => { setEditingMsgId(null); setEditText(""); }} className="p-1 hover:bg-black/10 rounded">
+                      <button onClick={() => { setEditingMsgId(null); setEditText(""); }} className="p-1 hover:bg-muted rounded">
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                   ) : (
-                    <MediaContent msg={msg} />
+                    <MediaContent
+                      msg={
+                        msg.sender_type === "system"
+                          ? { ...msg, content: cleanBotText(msg.content) }
+                          : msg.sender_type === "agent"
+                          ? { ...msg, content: stripAgentSignature(msg.content) }
+                          : msg
+                      }
+                      expanded={expandedMediaId === msg.id}
+                      onToggle={() =>
+                        setExpandedMediaId((current) => (current === msg.id ? null : msg.id))
+                      }
+                    />
                   )}
-                  <p
-                    className={`text-[10px] mt-1 ${
-                      msg.sender_type === "agent" ? "opacity-70" : "text-muted-foreground"
-                    }`}
-                  >
+                  <p className="text-[11px] mt-0.5 text-right text-muted-foreground tabular-nums">
                     {new Date(msg.created_at).toLocaleTimeString("pt-BR", {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -1620,12 +1810,6 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 </div>
 
                 {/* Agent avatar */}
-                {msg.sender_type === "agent" && agentProfile && (
-                  <Avatar className="w-7 h-7 flex-shrink-0 mb-1">
-                    <AvatarImage src={agentProfile.avatar_url || undefined} alt={agentProfile.full_name} />
-                    <AvatarFallback className="text-[10px] font-semibold">{agentInitials}</AvatarFallback>
-                  </Avatar>
-                )}
 
                 {/* Reply button for contact messages - after bubble */}
                 {msg.sender_type === "contact" && (
@@ -1662,7 +1846,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
               <p className="text-sm font-medium text-foreground truncate">{selectedFile.name}</p>
               <p className="text-xs text-muted-foreground">{(selectedFile.size / 1024).toFixed(1)} KB</p>
             </div>
-            <button onClick={clearFile} className="p-1 hover:bg-muted rounded-full transition-colors">
+            <button onClick={clearFile} className="p-1 hover:bg-muted rounded-full transition-colors" title="Remover anexo" aria-label="Remover anexo">
               <X className="w-4 h-4 text-muted-foreground" />
             </button>
           </div>
@@ -1682,7 +1866,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                   : conversation.contacts.name}
               </p>
               <p className="text-xs text-muted-foreground truncate mt-0.5">
-                {replyingTo.content || (replyingTo.media_url ? "📎 Mídia" : "")}
+                {replyingTo.content || (replyingTo.media_url ? "Mídia" : "")}
               </p>
             </div>
             <button
@@ -1696,11 +1880,12 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       )}
 
       {/* Input */}
-      <div className={`${isMobile ? 'p-2' : 'p-4'} border-t border-border relative flex-shrink-0 bg-card`}>
+      <div className={`${isMobile ? 'p-2' : 'px-3 py-2.5'} border-t border-border relative flex-shrink-0 bg-card`}>
         <input
           ref={fileInputRef}
           type="file"
           className="hidden"
+          accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
           onChange={handleFileSelect}
         />
 
@@ -1726,7 +1911,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                     )}
                     <span className="font-medium">{reply.title}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5 truncate">{reply.content}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">{stripAgentSignature(reply.content)}</p>
                 </button>
               ))}
             </div>
@@ -1755,23 +1940,18 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
             </button>
           </div>
         ) : !canSend ? (
-          <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
-            <UserCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
-            <div className="flex-1 text-sm">
-              <p className="font-semibold text-amber-700 dark:text-amber-400">
-                {hasAssignedAgent ? "Conversa atribuída a outro atendente" : "Sem atendente atribuído"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Você precisa estar atribuído a este atendimento para enviar mensagens.
-              </p>
-            </div>
+          <div className="flex items-center gap-2 bg-secondary rounded-lg px-3 py-2">
+            <UserCircle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <p className="text-[13px] text-muted-foreground">
+              {hasAssignedAgent ? "Conversa atribuída a outro atendente" : "Sem atendente atribuído"} — assuma o atendimento para enviar mensagens.
+            </p>
           </div>
         ) : isOutside24h ? (
-          <div className="flex flex-col gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
+          <div className="flex flex-col gap-3 bg-warning/10 border border-warning/30 rounded-xl px-4 py-3">
             <div className="flex items-start gap-3">
-              <UserCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <UserCircle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
               <div className="flex-1 text-sm">
-                <p className="font-semibold text-amber-700 dark:text-amber-400">
+                <p className="font-semibold text-warning">
                   Prazo máximo de envio de mensagens excedido
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -1791,14 +1971,45 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="flex items-end gap-2 bg-secondary rounded-xl px-4 py-2">
+            <div className="flex items-end gap-1.5">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                className="w-[38px] h-[38px] grid place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
                 title="Anexar arquivo"
               >
-                <Paperclip className="w-5 h-5" />
+                <Paperclip className="w-[18px] h-[18px]" />
               </button>
+              <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="w-[38px] h-[38px] grid place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                    title="Emojis"
+                    aria-label="Escolher emoji"
+                  >
+                    <Smile className="w-[18px] h-[18px]" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 p-3">
+                  <div className="grid grid-cols-8 gap-1" aria-label="Emojis disponíveis">
+                    {["😀", "😂", "😍", "😊", "👍", "🙏", "👏", "🎉", "✅", "❤️", "🔥", "💡", "📌", "📞", "🚲", "⚡"].map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="h-7 rounded text-lg hover:bg-secondary"
+                        onClick={() => {
+                          setMessage((current) => `${current}${emoji}`);
+                          setEmojiOpen(false);
+                          textareaRef.current?.focus();
+                        }}
+                        aria-label={`Inserir ${emoji}`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
               <textarea
                 ref={textareaRef}
                 value={message}
@@ -1811,29 +2022,27 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
                 placeholder={
                   selectedFile
                     ? "Legenda (opcional)..."
-                    : "Digite sua mensagem... (use / para respostas rápidas)"
+                    : isMobile ? "Digite sua mensagem..." : "Digite sua mensagem... (use / para respostas rápidas)"
                 }
                 rows={1}
-                className="flex-1 bg-transparent outline-none resize-none text-sm text-foreground placeholder:text-muted-foreground py-1.5 max-h-[120px]"
+                className="flex-1 bg-background border border-border rounded-lg outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 resize-none text-sm text-foreground placeholder:text-muted-foreground px-3 py-[9px] max-h-[120px]"
               />
-              <button className="p-1.5 text-muted-foreground hover:text-foreground transition-colors">
-                <Smile className="w-5 h-5" />
-              </button>
               {message.trim() || selectedFile ? (
                 <button
                   onClick={handleSend}
                   disabled={sending}
-                  className="p-1.5 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+                  className="w-[38px] h-[38px] grid place-items-center bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
+                  title="Enviar"
                 >
                   <Send className="w-4 h-4" />
                 </button>
               ) : (
                 <button
                   onClick={startRecording}
-                  className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                  className="w-[38px] h-[38px] grid place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
                   title="Gravar áudio"
                 >
-                  <Mic className="w-5 h-5" />
+                  <Mic className="w-[18px] h-[18px]" />
                 </button>
               )}
             </div>
@@ -1845,7 +2054,7 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       <AlertDialog open={phoneWarningOpen} onOpenChange={setPhoneWarningOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>⚠️ Atenção — Solicitação de {sensitiveType === "email" ? "email" : "telefone"}</AlertDialogTitle>
+            <AlertDialogTitle>Atenção — Solicitação de {sensitiveType === "email" ? "email" : "telefone"}</AlertDialogTitle>
             <AlertDialogDescription>
               Você está solicitando informações de {sensitiveType === "email" ? "email" : "telefone"} do contato. O <strong>administrador do sistema será notificado</strong> sobre esta ação.
               <br /><br />
@@ -1865,11 +2074,11 @@ const ChatArea = ({ conversation, isMobile, onBack, onShowContact, onConversatio
       <AlertDialog open={!!deleteMsgId} onOpenChange={(open) => { if (!open) setDeleteMsgId(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>🗑️ Excluir mensagem</AlertDialogTitle>
+            <AlertDialogTitle>Excluir mensagem</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja excluir esta mensagem? Esta ação não pode ser desfeita.
               <br /><br />
-              <strong>⚠️ Atenção:</strong> O histórico desta exclusão será enviado automaticamente ao supervisor/administrador do sistema.
+              <strong>Atenção:</strong> O histórico desta exclusão será enviado automaticamente ao supervisor/administrador do sistema.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

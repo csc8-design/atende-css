@@ -26,6 +26,7 @@ export interface ConversationWithContact {
     message_type: string;
     sender_type: string;
     created_at: string;
+    metadata?: Record<string, any> | null;
   } | null;
   contacts: {
     id: string;
@@ -178,7 +179,7 @@ export function useConversations() {
       const convIds = result.map((c) => c.id);
       const { data: msgs } = await supabase
         .from("messages")
-        .select("conversation_id, content, message_type, sender_type, created_at")
+        .select("conversation_id, content, message_type, sender_type, created_at, metadata")
         .in("conversation_id", convIds)
         .order("created_at", { ascending: false })
         .limit(500);

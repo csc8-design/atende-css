@@ -47,6 +47,7 @@ import ProfileSettings from "./pages/settings/ProfileSettings";
 import AppearanceSettings from "./pages/settings/AppearanceSettings";
 import BrandingSettings from "./pages/settings/BrandingSettings";
 import MetaSettings from "./pages/settings/MetaSettings";
+import LoginTransition from "@/components/auth/LoginTransition";
 
 const queryClient = new QueryClient();
 
@@ -96,6 +97,7 @@ const AppRoutes = () => {
   }, [branding.platform_name, branding.favicon_url]);
 
   return (
+  <>
   <Routes>
     <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
     <Route path="/" element={<ProtectedRoute><DashboardRoute /></ProtectedRoute>} />
@@ -141,6 +143,12 @@ const AppRoutes = () => {
 
     <Route path="*" element={<NotFound />} />
   </Routes>
+  <LoginTransition
+    platformName={branding.platform_name}
+    logoUrl={branding.logo_light_url || branding.logo_url || "/css-logo.png"}
+    footer={branding.login_footer}
+  />
+  </>
   );
 };
 
