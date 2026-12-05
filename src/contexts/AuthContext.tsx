@@ -88,7 +88,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    // Mantém a sessão viva mesmo sem interação: navegadores congelam timers em
+    // abas paradas e a renovação automática do token pode perder o prazo.
+    const keepAlive = async () => {
+      const { data: { session: s } } = await supabase.auth.getSession();
+      if (!s?.expires_at) return;
+      const secondsLeft = s.expires_at - Math.floor(Date.now() / 1000);
+      if (secondsLeft < 15 * 60) {
+        await supabase.auth.refreshSession().catch(() => undefined);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        supabase.auth.startAutoRefresh();
+        keepAlive();
+      }
+    };
+    const interval = window.setInterval(keepAlive, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    window.addEventListener("online", onVisible);
+
+    return () => {
+      subscription.unsubscribe();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("online", onVisible);
+    };
   }, []);
 
   const signIn = async (email: string, password: string) => {
