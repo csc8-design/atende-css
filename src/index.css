@@ -35,14 +35,14 @@
 
     --radius: 0.5rem;
 
-    /* Sidebar - ajuste as cores da marca aqui */
-    --sidebar-bg: 18 82% 26%;
-    --sidebar-fg: 34 55% 92%;
-    --sidebar-fg-active: 16 72% 12%;
-    --sidebar-hover: 22 88% 45%;
-    --sidebar-accent: 32 96% 58%;
-    --sidebar-border: 20 55% 38%;
-    --sidebar-glow: 36 100% 64%;
+    /* Sidebar - ajuste as cores da marca aqui (laranja ENGWE #EE731B) */
+    --sidebar-bg: 25 86% 42%;
+    --sidebar-fg: 33 62% 95%;
+    --sidebar-fg-active: 18 75% 12%;
+    --sidebar-hover: 26 92% 58%;
+    --sidebar-accent: 33 96% 62%;
+    --sidebar-border: 25 62% 34%;
+    --sidebar-glow: 33 100% 66%;
 
     --channel-whatsapp: 142 70% 45%;
     --channel-instagram: 328 80% 58%;
@@ -56,7 +56,7 @@
     --info-foreground: 0 0% 100%;
 
     --gradient-primary: linear-gradient(135deg, hsl(220, 83%, 54%), hsl(216, 88%, 62%));
-    --gradient-sidebar: linear-gradient(180deg, hsl(24, 92%, 40%) 0%, hsl(16, 90%, 26%) 50%, hsl(10, 88%, 15%) 100%);
+    --gradient-sidebar: linear-gradient(180deg, hsl(32, 96%, 58%) 0%, hsl(25, 88%, 47%) 46%, hsl(14, 88%, 24%) 100%);
     --gradient-card: linear-gradient(135deg, hsl(0, 0%, 100%), hsl(216, 38%, 98%));
     --gradient-auth: radial-gradient(120% 85% at 50% 20%, hsl(0, 0%, 100%) 0%, hsl(218, 72%, 95%) 55%, hsl(216, 38%, 96%) 100%);
     --auth-foreground: 220 52% 20%;
@@ -71,14 +71,14 @@
     --shadow-lg: 0 10px 25px -5px hsl(200 15% 10% / 0.08), 0 8px 10px -6px hsl(200 15% 10% / 0.04);
     --shadow-glow: 0 0 20px hsl(142 60% 40% / 0.15);
 
-    --sidebar-background: 18 85% 24%;
-    --sidebar-foreground: 34 55% 92%;
-    --sidebar-primary: 32 96% 58%;
-    --sidebar-primary-foreground: 16 72% 12%;
-    --sidebar-accent: 32 96% 58%;
-    --sidebar-accent-foreground: 16 72% 12%;
-    --sidebar-border: 20 55% 38%;
-    --sidebar-ring: 28 92% 55%;
+    --sidebar-background: 25 88% 40%;
+    --sidebar-foreground: 33 62% 95%;
+    --sidebar-primary: 33 96% 62%;
+    --sidebar-primary-foreground: 18 75% 12%;
+    --sidebar-accent: 33 96% 62%;
+    --sidebar-accent-foreground: 18 75% 12%;
+    --sidebar-border: 25 62% 34%;
+    --sidebar-ring: 25 88% 50%;
   }
 
   .dark {
@@ -101,14 +101,14 @@
     --border: 216 32% 88%;
     --input: 216 32% 88%;
     --ring: 220 83% 54%;
-    --sidebar-background: 18 85% 24%;
-    --sidebar-foreground: 34 55% 92%;
-    --sidebar-primary: 32 96% 58%;
-    --sidebar-primary-foreground: 16 72% 12%;
-    --sidebar-accent: 32 96% 58%;
-    --sidebar-accent-foreground: 16 72% 12%;
-    --sidebar-border: 20 55% 38%;
-    --sidebar-ring: 28 92% 55%;
+    --sidebar-background: 25 88% 40%;
+    --sidebar-foreground: 33 62% 95%;
+    --sidebar-primary: 33 96% 62%;
+    --sidebar-primary-foreground: 18 75% 12%;
+    --sidebar-accent: 33 96% 62%;
+    --sidebar-accent-foreground: 18 75% 12%;
+    --sidebar-border: 25 62% 34%;
+    --sidebar-ring: 25 88% 50%;
   }
 }
 
