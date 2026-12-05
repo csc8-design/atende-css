@@ -290,8 +290,6 @@ const AppSidebar = () => {
                 <DropdownMenuItem key={company.url} asChild className="p-0 focus:bg-secondary">
                   <a
                     href={company.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="flex items-center gap-3 rounded-lg border border-transparent p-2.5 cursor-pointer hover:border-border"
                   >
                     <span className="flex-1 min-w-0">
