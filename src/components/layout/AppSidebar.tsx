@@ -187,10 +187,10 @@ const AppSidebar = () => {
 
   const itemBase = "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors";
   const itemActive = "bg-sidebar-accent text-sidebar-accent-foreground font-semibold";
-  const itemIdle = "text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary";
+  const itemIdle = "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground";
 
   const NavIcon = ({ icon: Icon, active, small }: { icon: LucideIcon; active: boolean; small?: boolean }) => (
-    <Icon aria-hidden="true" className={`flex-shrink-0 transition-colors ${small ? "w-4 h-4" : "w-[18px] h-[18px]"} ${active ? "text-sidebar-accent-foreground" : "text-muted-foreground group-hover:text-primary"}`} />
+    <Icon aria-hidden="true" className={`flex-shrink-0 transition-colors ${small ? "w-4 h-4" : "w-[18px] h-[18px]"} ${active ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/70 group-hover:text-sidebar-accent-foreground"}`} />
   );
 
   const renderNavEntry = (item: NavItem) => {
@@ -200,7 +200,7 @@ const AppSidebar = () => {
       if (collapsed) {
         return (
           <Link key={item.path} to={item.children[0].path} title={item.label} className={`${itemBase} justify-center ${anyChildActive ? itemActive : itemIdle}`}>
-            <item.icon className={`w-5 h-5 flex-shrink-0 ${anyChildActive ? "text-sidebar-accent-foreground" : "text-muted-foreground"}`} />
+            <item.icon className={`w-5 h-5 flex-shrink-0 ${anyChildActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/70"}`} />
           </Link>
         );
       }
@@ -221,7 +221,7 @@ const AppSidebar = () => {
               {item.children.map((child) => {
                 const childActive = location.pathname.startsWith(child.path);
                 return (
-                  <Link key={child.path} to={child.path} aria-current={childActive ? "page" : undefined} className={`group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-all ${childActive ? itemActive : "text-sidebar-foreground/80 hover:bg-sidebar-hover hover:text-primary"}`}>
+                  <Link key={child.path} to={child.path} aria-current={childActive ? "page" : undefined} className={`group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-all ${childActive ? itemActive : "text-sidebar-foreground/80 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"}`}>
                     <NavIcon icon={child.icon} active={childActive} small />
                     <span className="animate-fade-in">{child.label}</span>
                   </Link>
@@ -236,7 +236,7 @@ const AppSidebar = () => {
     const isActive = item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path);
     return (
       <Link key={item.path} to={item.path} aria-current={isActive ? "page" : undefined} title={collapsed ? item.label : undefined} className={`${itemBase} ${collapsed ? "justify-center" : ""} ${isActive ? itemActive : itemIdle}`}>
-        {collapsed ? <item.icon className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-sidebar-accent-foreground" : "text-muted-foreground"}`} /> : <NavIcon icon={item.icon} active={isActive} />}
+        {collapsed ? <item.icon className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/70"}`} /> : <NavIcon icon={item.icon} active={isActive} />}
         {!collapsed && <span className="animate-fade-in">{item.label}</span>}
         {item.path === "/inbox" && unreadCount > 0 && (
           <span className={`${collapsed ? "absolute -top-1 -right-1" : "ml-auto"} min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center`}>
@@ -252,7 +252,7 @@ const AppSidebar = () => {
     if (!items.length) return null;
     return (
       <div key={section} className="flex flex-col gap-1">
-        {!collapsed && <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/60 select-none">{section}</p>}
+        {!collapsed && <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/70 select-none">{section}</p>}
         {collapsed && <div className="pt-3" />}
         {items.map(renderNavEntry)}
       </div>
@@ -260,7 +260,7 @@ const AppSidebar = () => {
   });
 
   return (
-    <aside className={`h-screen sticky top-0 flex flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ${collapsed ? "w-[72px]" : isAgent ? "w-[220px]" : "w-[240px]"}`}>
+    <aside className={`h-screen sticky top-0 flex flex-col border-r border-sidebar-border sidebar-shell transition-[width] duration-200 ${collapsed ? "w-[72px]" : isAgent ? "w-[220px]" : "w-[240px]"}`}>
       <div className={`flex items-center h-16 border-b border-sidebar-border ${collapsed ? "justify-center px-3" : "px-3"}`}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -270,8 +270,10 @@ const AppSidebar = () => {
               title="Selecionar empresa"
               className={`flex items-center rounded-lg hover:bg-sidebar-hover transition-colors ${collapsed ? "justify-center w-10 h-11" : "w-full gap-2 px-2 py-1.5"}`}
             >
-              <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-9 w-9 object-contain" : "h-9 w-auto max-w-[150px] object-contain animate-fade-in"} />
-              {!collapsed && <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-muted-foreground" />}
+              <span className={`flex items-center justify-center rounded-lg bg-background shrink-0 ${collapsed ? "w-10 h-10 p-1" : "px-2 py-1"}`}>
+                <img src={activeLogo} alt={branding.platform_name || "CSS"} className={collapsed ? "h-8 w-8 object-contain" : "h-8 w-auto max-w-[140px] object-contain animate-fade-in"} />
+              </span>
+              {!collapsed && <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-sidebar-foreground/70" />}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" sideOffset={10} className="w-72 p-2">
@@ -321,7 +323,7 @@ const AppSidebar = () => {
       <div className="px-3 pb-2 border-t border-sidebar-border pt-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium w-full text-sidebar-foreground hover:bg-sidebar-hover hover:text-primary transition-colors">
+            <button className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium w-full text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground transition-colors">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
               ) : (
@@ -361,7 +363,7 @@ const AppSidebar = () => {
           onClick={() => setCollapsed(!collapsed)}
           title={collapsed ? "Expandir menu" : "Recolher menu"}
           aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-          className="flex items-center justify-center gap-2 w-full py-2 rounded-lg text-xs text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-primary transition-colors"
+          className="flex items-center justify-center gap-2 w-full py-2 rounded-lg text-xs text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground transition-colors"
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <><ChevronLeft className="w-4 h-4" /><span>Recolher menu</span></>}
         </button>

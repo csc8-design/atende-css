@@ -36,12 +36,12 @@
     --radius: 0.5rem;
 
     /* Sidebar - ajuste as cores da marca aqui */
-    --sidebar-bg: 0 0% 100%;
-    --sidebar-fg: 219 33% 32%;
-    --sidebar-fg-active: 220 83% 54%;
-    --sidebar-hover: 218 72% 95%;
-    --sidebar-accent: 218 72% 93%;
-    --sidebar-border: 216 32% 88%;
+    --sidebar-bg: 205 77% 22%;
+    --sidebar-fg: 205 25% 85%;
+    --sidebar-fg-active: 0 0% 100%;
+    --sidebar-hover: 205 62% 29%;
+    --sidebar-accent: 206 55% 33%;
+    --sidebar-border: 205 45% 34%;
 
     --channel-whatsapp: 142 70% 45%;
     --channel-instagram: 328 80% 58%;
@@ -55,7 +55,7 @@
     --info-foreground: 0 0% 100%;
 
     --gradient-primary: linear-gradient(135deg, hsl(220, 83%, 54%), hsl(216, 88%, 62%));
-    --gradient-sidebar: linear-gradient(180deg, hsl(0, 0%, 100%), hsl(0, 0%, 100%));
+    --gradient-sidebar: linear-gradient(180deg, hsl(205, 77%, 22%), hsl(207, 77%, 12%));
     --gradient-card: linear-gradient(135deg, hsl(0, 0%, 100%), hsl(216, 38%, 98%));
     --gradient-auth: radial-gradient(120% 85% at 50% 20%, hsl(0, 0%, 100%) 0%, hsl(218, 72%, 95%) 55%, hsl(216, 38%, 96%) 100%);
     --auth-foreground: 220 52% 20%;
@@ -70,14 +70,14 @@
     --shadow-lg: 0 10px 25px -5px hsl(200 15% 10% / 0.08), 0 8px 10px -6px hsl(200 15% 10% / 0.04);
     --shadow-glow: 0 0 20px hsl(142 60% 40% / 0.15);
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 219 33% 32%;
-    --sidebar-primary: 220 83% 54%;
+    --sidebar-background: 205 77% 22%;
+    --sidebar-foreground: 205 25% 85%;
+    --sidebar-primary: 205 70% 62%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 218 72% 95%;
-    --sidebar-accent-foreground: 220 83% 54%;
-    --sidebar-border: 216 32% 88%;
-    --sidebar-ring: 220 83% 54%;
+    --sidebar-accent: 206 55% 33%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 205 45% 34%;
+    --sidebar-ring: 205 77% 50%;
   }
 
   .dark {
@@ -100,14 +100,14 @@
     --border: 216 32% 88%;
     --input: 216 32% 88%;
     --ring: 220 83% 54%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 219 33% 32%;
-    --sidebar-primary: 220 83% 54%;
+    --sidebar-background: 205 77% 22%;
+    --sidebar-foreground: 205 25% 85%;
+    --sidebar-primary: 205 70% 62%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 218 72% 95%;
-    --sidebar-accent-foreground: 220 83% 54%;
-    --sidebar-border: 216 32% 88%;
-    --sidebar-ring: 220 83% 54%;
+    --sidebar-accent: 206 55% 33%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 205 45% 34%;
+    --sidebar-ring: 205 77% 50%;
   }
 }
 
@@ -173,6 +173,11 @@
 }
 
 @layer utilities {
+  .sidebar-shell {
+    background-color: hsl(var(--sidebar-background));
+    background-image: var(--gradient-sidebar);
+  }
+
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--border)) transparent;
