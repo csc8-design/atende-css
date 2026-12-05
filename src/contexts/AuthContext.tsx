@@ -1,3 +1,4 @@
+import { shouldForceLogout } from "@/lib/dailyLogout";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
@@ -102,8 +103,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (document.visibilityState === "visible") {
         supabase.auth.startAutoRefresh();
         keepAlive();
+        checkDailyLogout();
       }
     };
+    // Logout diário forçado às 00h00 e 12h30 (Brasília) para todos os usuários.
+    const START_KEY = "css_session_started_at";
+    const checkDailyLogout = async () => {
+      const { data: { session: s } } = await supabase.auth.getSession();
+      if (!s) return;
+      let start = Number(localStorage.getItem(START_KEY));
+      if (!start) {
+        start = Date.now();
+        localStorage.setItem(START_KEY, String(start));
+      }
+      if (shouldForceLogout(start, Date.now())) {
+        localStorage.removeItem(START_KEY);
+        await supabase.auth.signOut();
+      }
+    };
+    const { data: { subscription: startSub } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" && !localStorage.getItem(START_KEY)) {
+        localStorage.setItem(START_KEY, String(Date.now()));
+      }
+      if (event === "SIGNED_OUT") localStorage.removeItem(START_KEY);
+    });
+    checkDailyLogout();
+    const logoutInterval = window.setInterval(checkDailyLogout, 30 * 1000);
+
     const interval = window.setInterval(keepAlive, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
@@ -112,6 +138,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       subscription.unsubscribe();
       window.clearInterval(interval);
+      window.clearInterval(logoutInterval);
+      startSub.unsubscribe();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
       window.removeEventListener("online", onVisible);
