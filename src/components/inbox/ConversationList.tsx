@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getConversationWait, type WaitLevel } from "@/lib/conversationWait";
 import { stripAgentSignature } from "@/lib/agentSignature";
 import ChannelBadge from "@/components/shared/ChannelBadge";
+import cssLogo from "@/assets/atendecss_logo.png.asset.json";
 
 interface ConversationListProps {
   conversations: ConversationWithContact[];
@@ -287,8 +288,8 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
                     <div className="relative flex-shrink-0">
                       <Avatar className="w-[38px] h-[38px]">
                         <AvatarImage src={conversation.contacts.avatar_url || undefined} alt={conversation.contacts.name} />
-                        <AvatarFallback className="text-xs font-semibold bg-primary text-primary-foreground">
-                          {initialsOf(conversation.contacts.name)}
+                        <AvatarFallback className="bg-white p-1">
+                          <img src={cssLogo.url} alt="CSS" className="w-full h-full object-contain" />
                         </AvatarFallback>
                       </Avatar>
                       <div className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-card ${statusColor}`} />
