@@ -8,7 +8,6 @@ import {
   Bookmark,
   Brain,
   BriefcaseBusiness,
-  Building2,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -78,6 +77,14 @@ const COMPANY_LINKS = [
     current: false,
   },
 ];
+
+const OTHER_SYSTEMS = [
+  { name: "ComprasCBMaq", url: "https://compras.appcbmaq.com.br/" },
+  { name: "WMS CBMaq", url: "http://wms.cbmaq.com.br/inicio/" },
+  { name: "Vendas Online CBMaq", url: "http://vendasonline.cbmaq.com.br/ecommerce" },
+  { name: "SISGov", url: "https://sisgov.cbmaq.com.br/" },
+  { name: "Serviços CBMaq", url: "https://servicos.cbmaq.com.br/" },
+].map((system) => ({ ...system, host: new URL(system.url).hostname }));
 
 const allNavItems: NavItem[] = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/", roles: ["admin", "manager"], section: "GERAL", exact: true },
@@ -282,7 +289,7 @@ const AppSidebar = () => {
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" sideOffset={10} className="w-72 p-2">
             <div className="px-2 pb-2 pt-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Empresas</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sistemas</p>
               <p className="text-xs text-muted-foreground mt-0.5">Selecione um atendimento para abrir</p>
             </div>
             <div className="space-y-1">
@@ -305,9 +312,24 @@ const AppSidebar = () => {
               ))}
             </div>
             <DropdownMenuSeparator className="my-2" />
-            <div className="flex items-center gap-2 px-2 pb-1 text-[11px] text-muted-foreground">
-              <Building2 className="w-3.5 h-3.5" />
-              Ambientes independentes
+            <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Outros sistemas</p>
+            <div className="space-y-0.5">
+              {OTHER_SYSTEMS.map((system) => (
+                <DropdownMenuItem key={system.url} asChild className="p-0 focus:bg-secondary">
+                  <a
+                    href={system.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-lg px-2.5 py-2 cursor-pointer"
+                  >
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-medium text-foreground truncate">{system.name}</span>
+                      <span className="block text-[11px] text-muted-foreground truncate">{system.host}</span>
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                  </a>
+                </DropdownMenuItem>
+              ))}
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
