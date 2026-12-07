@@ -167,6 +167,48 @@
   animation: auth-entry-spin 0.8s linear infinite;
 }
 
+/* ---------- Transições entre telas ----------
+   "backwards": depois da animação nenhum transform fica aplicado
+   (não atrapalha elementos fixos dentro da tela). */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes panel-in-left {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes list-item-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.page-enter {
+  animation: page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.panel-enter-left {
+  animation: panel-in-left 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.panel-enter {
+  animation: panel-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
+}
+.list-item-enter {
+  animation: list-item-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .panel-enter-left,
+  .panel-enter,
+  .list-item-enter {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-entry-overlay { animation-duration: 0.18s; }
   .auth-entry-brand,

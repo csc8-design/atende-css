@@ -152,7 +152,7 @@ const Inbox = () => {
           onSelect={handleSelect}
           onNewConversation={() => setNewConvOpen(true)}
         />
-        <div className="flex-1 min-w-0 flex">
+        <div className="flex-1 min-w-0 flex panel-enter">
           <ChatArea
             conversation={selected}
             onConversationPatch={handleConversationPatch}

@@ -783,8 +783,8 @@ const ContactPanel = ({ conversation, onConversationUpdate, onConversationPatch,
     setSubmitting(true);
 
     try {
-      // 1. Close the conversation and unassign agent + department
-      // so the next incoming message starts the chatbot menu again.
+      // 1. Encerra mantendo setor e atendente: a conversa vai para "Encerrados" e,
+      // quando o cliente voltar a escrever, reabre no mesmo setor com o mesmo atendente.
       const { error } = await supabase.rpc("close_conversation" as any, {
         _conversation_id: conversation.id,
         _closing_reason: closingReason,

@@ -155,7 +155,7 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
   const openCount = Array.from(uniqueByContact.values()).filter((conversation) => conversation.status === "open").length;
 
   return (
-    <div className={`${isMobile ? "w-full border-r border-border" : "w-[300px] xl:w-[340px] shrink-0 rounded-xl border border-border overflow-hidden"} flex flex-col bg-card h-full`}>
+    <div className={`${isMobile ? "w-full border-r border-border" : "w-[300px] xl:w-[340px] shrink-0 rounded-xl border border-border overflow-hidden"} flex flex-col bg-card h-full panel-enter-left`}>
       <div className="px-3.5 pt-3 border-b border-border">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold text-[17px] tracking-tight text-foreground">Conversas</h2>
@@ -246,7 +246,7 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
         ) : (
           (() => {
             let lastDateLabel: string | null = null;
-            return filtered.map((conversation) => {
+            return filtered.map((conversation, index) => {
               const wait = getConversationWait(conversation, now);
               const isSelected = selectedId === conversation.id;
               const agentName = conversation.assigned_profile?.full_name || "";
@@ -279,7 +279,12 @@ const ConversationList = ({ conversations, loading, selectedId, onSelect, onNewC
               const statusColor = conversation.status === "open" ? "bg-success" : conversation.status === "pending" ? "bg-warning" : conversation.status === "resolved" ? "bg-info" : "bg-muted-foreground";
 
               return (
-                <div key={conversation.id}>
+                <div
+                key={conversation.id}
+                // Entrada em cascata: as primeiras conversas aparecem uma após a outra
+                className="list-item-enter"
+                style={{ animationDelay: `${Math.min(index, 16) * 28}ms` }}
+              >
                   {showDateDivider && (
                     <div className="sticky -top-1.5 z-10 px-2 pt-2.5 pb-1 bg-card">
                       <span className="text-[11px] font-semibold text-muted-foreground">{dateLabel}</span>

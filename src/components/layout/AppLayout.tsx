@@ -17,7 +17,7 @@ const AppLayout = ({ children, hideBottomNav }: AppLayoutProps) => {
   if (isMobile) {
     return (
       <div className="flex flex-col min-h-[100dvh] bg-background safe-area-top safe-area-left safe-area-right">
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main className="flex-1 overflow-auto page-enter">{children}</main>
         {!hideBottomNav && <MobileBottomNav />}
         <OnlineUsersPopup />
       </div>
@@ -27,7 +27,7 @@ const AppLayout = ({ children, hideBottomNav }: AppLayoutProps) => {
   return (
     <div className="flex min-h-screen bg-background">
       <AppSidebar />
-      <main className="flex-1 overflow-auto">{children}</main>
+      <main className="flex-1 overflow-auto page-enter">{children}</main>
       <OnlineUsersPopup />
     </div>
   );

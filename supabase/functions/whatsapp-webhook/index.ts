@@ -361,6 +361,7 @@ Deno.serve(async (req) => {
         const profileName = contactInfo?.profile?.name || waId;
         let messageText = message.text?.body || message.caption || "";
         let messageType = message.type || "text";
+        const isReaction = message.type === "reaction";
         const whatsappMessageId = message.id;
 
         // Capture raw payload for ANY unsupported / unknown type for diagnostics
@@ -391,9 +392,15 @@ Deno.serve(async (req) => {
           console.log("Resolved media URL:", resolvedMediaUrl);
         }
 
-        // Check if this is a satisfaction rating response (1-5)
+        // Check if this is a satisfaction rating response (1-5).
+        // A nota da pesquisa NÃO reabre o atendimento: só mensagem de verdade reabre.
+        // Aceita "5", "nota 5", "5 ⭐", "5." etc.
         const trimmedText = messageText.trim();
-        if (/^[1-5]$/.test(trimmedText)) {
+        const ratingCandidate = trimmedText
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]/gu, "")
+          .replace(/^nota/, "");
+        if (messageType === "text" && /^[1-5]$/.test(ratingCandidate)) {
           const { data: ratingContact } = await supabase
             .from("contacts")
             .select("id")
@@ -403,14 +410,22 @@ Deno.serve(async (req) => {
           if (ratingContact) {
             const { data: pendingRating } = await supabase
               .from("satisfaction_ratings")
-              .select("id")
+              .select("id, conversation_id")
               .eq("contact_id", ratingContact.id)
               .is("rating", null)
               .order("requested_at", { ascending: false })
               .limit(1)
               .single();
 
-            if (pendingRating) {
+            // Se o cliente já voltou a conversar, um número é resposta para o atendente, não nota
+            const { data: openNow } = await supabase
+              .from("conversations")
+              .select("id")
+              .eq("contact_id", ratingContact.id)
+              .in("status", ["open", "pending"])
+              .limit(1);
+
+            if (pendingRating && !openNow?.length) {
               try {
                 const ratingResponse = await fetch(
                   `${supabaseUrl}/functions/v1/satisfaction-rating`,
@@ -423,11 +438,22 @@ Deno.serve(async (req) => {
                     body: JSON.stringify({
                       action: "submit-rating",
                       contactId: ratingContact.id,
-                      rating: parseInt(trimmedText),
+                      rating: parseInt(ratingCandidate),
                     }),
                   }
                 );
                 console.log("Rating submitted:", await ratingResponse.json());
+                // A nota fica registrada no atendimento encerrado (sem reabrir)
+                if (pendingRating.conversation_id) {
+                  await supabase.from("messages").insert({
+                    conversation_id: pendingRating.conversation_id,
+                    sender_type: "contact",
+                    content: trimmedText,
+                    message_type: "text",
+                    whatsapp_message_id: whatsappMessageId,
+                    metadata: { satisfaction_rating: parseInt(ratingCandidate) },
+                  });
+                }
               } catch (ratingErr) {
                 console.error("Rating submission error:", ratingErr);
               }
@@ -462,6 +488,28 @@ Deno.serve(async (req) => {
           .single();
 
         const isNewConversation = !conversation;
+
+        // Reação (👍 etc.) com o atendimento encerrado: guarda no último atendimento sem reabrir
+        if (!conversation && isReaction) {
+          const { data: lastConvForReaction } = await supabase
+            .from("conversations")
+            .select("id")
+            .eq("contact_id", contact.id)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (lastConvForReaction) {
+            await supabase.from("messages").insert({
+              conversation_id: lastConvForReaction.id,
+              sender_type: "contact",
+              content: messageText,
+              message_type: "text",
+              whatsapp_message_id: whatsappMessageId,
+              metadata: { reaction: true },
+            });
+          }
+          continue;
+        }
 
         // Check if this phone matches a recently-sent mass campaign lead (Meta template)
         // → route the incoming reply directly to the campaign's handoff department
@@ -519,9 +567,37 @@ Deno.serve(async (req) => {
 
         if (!conversation) {
           let assignedAgentId: string | null = null;
+          let reopenDeptId: string | null = null;
+
+          // 0) CLIENTE VOLTOU: o atendimento anterior foi encerrado → reabre no mesmo
+          //    setor e com o mesmo atendente (sem passar pelo menu do robô).
+          if (!campaignDeptId) {
+            const { data: lastClosed } = await supabase
+              .from("conversations")
+              .select("assigned_agent_id, department_id")
+              .eq("contact_id", contact.id)
+              .in("status", ["resolved", "closed"])
+              .order("closed_at", { ascending: false, nullsFirst: false })
+              .limit(1)
+              .maybeSingle();
+            if (lastClosed) {
+              reopenDeptId = lastClosed.department_id || null;
+              if (lastClosed.assigned_agent_id) {
+                const { data: lastAgent } = await supabase
+                  .from("profiles")
+                  .select("is_active")
+                  .eq("user_id", lastClosed.assigned_agent_id)
+                  .maybeSingle();
+                if (lastAgent?.is_active) {
+                  assignedAgentId = lastClosed.assigned_agent_id;
+                  console.log("Reopening with previous agent:", assignedAgentId, "dept:", reopenDeptId);
+                }
+              }
+            }
+          }
 
           // 1) PORTFOLIO (carteira): if contact has an assigned agent, route directly to them (skip URA)
-          if ((contact as any).assigned_agent_id) {
+          if (!assignedAgentId && (contact as any).assigned_agent_id) {
             const { data: portfolioAgent } = await supabase
               .from("profiles")
               .select("is_active")
@@ -564,9 +640,9 @@ Deno.serve(async (req) => {
             .insert({
               contact_id: contact.id,
               channel: "whatsapp",
-              status: (assignedAgentId || campaignDeptId) ? "open" : "pending",
+              status: (assignedAgentId || campaignDeptId || reopenDeptId) ? "open" : "pending",
               assigned_agent_id: assignedAgentId,
-              department_id: campaignDeptId,
+              department_id: campaignDeptId || reopenDeptId,
             })
             .select()
             .single();
